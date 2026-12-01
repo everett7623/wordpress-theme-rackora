@@ -2,6 +2,20 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。GitHub Release 的说明与此文件对应章节保持一致。
 
+## [0.7.0] - 2026-12-01
+
+### 新功能
+
+- 后台文章与页面列表新增「访问」阅读数列并支持升序/降序排序（遵从阅读计数开关与「仅统计文章阅读数」设置，且保留 0 访问记录不丢失）
+- 主题设置页（外观 → Rackora）中的组织 Logo 图片字段新增缩略图实时预览与「移除图片」按钮
+- Open Graph 补齐 `og:image:width` 与 `og:image:height` 尺寸标签，文章 JSON-LD 的 `image` 升级为带尺寸信息的 `ImageObject`
+
+### 性能与体验
+
+- 为 `rackora_option()` 增加请求内静态缓存并挂载 `rackora_settings` 增删改钩子自动重置，消除单次页面渲染中的重复选项查询
+- 代码块复制按钮同步更新 `aria-label` 并增加 `aria-live="polite"` 播报，提升键盘与屏幕阅读器体验
+- 优化文章版权声明（`rackora/post-license`）在中等屏宽下的网格与折行表现，避免较长许可协议名被截断
+
 ## [0.6.7] - 2026-11-27
 
 ### 修复

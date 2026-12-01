@@ -556,12 +556,16 @@ function rackora_render_settings_field( $args ) {
 			echo '</div>';
 			break;
 		case 'image':
+			$image_url = (string) $value;
 			printf(
-				'<input type="url" id="%1$s" name="%2$s" value="%3$s" class="regular-text code" /> <button type="button" class="button" data-rackora-media="%1$s">%4$s</button>',
+				'<div class="rackora-image-setting" data-rackora-image-wrap="%1$s"><input type="url" id="%1$s" name="%2$s" value="%3$s" class="regular-text code" /> <button type="button" class="button" data-rackora-media="%1$s">%4$s</button> <button type="button" class="button button-link-delete" data-rackora-media-clear="%1$s"%5$s>%6$s</button><div class="rackora-image-preview" data-rackora-media-preview="%1$s" style="margin-top:8px;%7$s"><img src="%3$s" alt="" style="max-width:96px;max-height:96px;height:auto;border:1px solid #dcdcde;border-radius:4px;background:#fff;padding:2px;" /></div></div>',
 				esc_attr( $id ),
 				esc_attr( $name ),
-				esc_attr( (string) $value ),
-				esc_html__( 'Choose image', 'rackora' )
+				esc_attr( $image_url ),
+				esc_html__( 'Choose image', 'rackora' ),
+				'' === $image_url ? ' hidden' : '',
+				esc_html__( 'Remove image', 'rackora' ),
+				'' === $image_url ? 'display:none;' : ''
 			);
 			break;
 		default:
@@ -606,7 +610,7 @@ function rackora_add_settings_page() {
 			wp_enqueue_media();
 			wp_add_inline_script(
 				'media-editor',
-				'document.addEventListener("click",function(e){var b=e.target.closest("[data-rackora-media]");if(!b){return;}e.preventDefault();var input=document.getElementById(b.getAttribute("data-rackora-media"));var frame=wp.media({library:{type:"image"},multiple:false});frame.on("select",function(){input.value=frame.state().get("selection").first().toJSON().url;});frame.open();});'
+				'(function(){function sync(id){var input=document.getElementById(id),wrap=document.querySelector(\'[data-rackora-image-wrap="\'+id+\'"]\');if(!input||!wrap)return;var url=input.value.trim(),clear=wrap.querySelector("[data-rackora-media-clear]"),preview=wrap.querySelector("[data-rackora-media-preview]"),img=preview&&preview.querySelector("img");if(clear)clear.hidden=!url;if(preview){preview.style.display=url?"":"none";if(img)img.src=url;}}document.addEventListener("click",function(e){var b=e.target.closest("[data-rackora-media]");if(b){e.preventDefault();var id=b.getAttribute("data-rackora-media"),input=document.getElementById(id),frame=wp.media({library:{type:"image"},multiple:false});frame.on("select",function(){input.value=frame.state().get("selection").first().toJSON().url;sync(id);});frame.open();return;}var c=e.target.closest("[data-rackora-media-clear]");if(c){e.preventDefault();var cid=c.getAttribute("data-rackora-media-clear"),cinput=document.getElementById(cid);if(cinput){cinput.value="";sync(cid);}}});document.addEventListener("input",function(e){var wrap=e.target.closest("[data-rackora-image-wrap]");if(wrap)sync(wrap.getAttribute("data-rackora-image-wrap"));});})();'
 			);
 		}
 	);

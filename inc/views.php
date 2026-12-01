@@ -290,3 +290,88 @@ function rackora_rest_count_view( $request ) {
 		)
 	);
 }
+
+/**
+ * 在后台文章/页面列表中追加「访问」列。
+ *
+ * @param array<string, string> $columns 现有列。
+ * @return array<string, string>
+ */
+function rackora_admin_views_column( $columns ) {
+	$columns['rackora_views'] = __( 'Visits', 'rackora' );
+	return $columns;
+}
+
+/**
+ * 渲染后台列表中的阅读数单元格。
+ *
+ * @param string $column  列名。
+ * @param int    $post_id 内容 ID。
+ */
+function rackora_admin_views_column_value( $column, $post_id ) {
+	if ( 'rackora_views' !== $column ) {
+		return;
+	}
+	echo esc_html( number_format_i18n( rackora_get_views( $post_id ) ) );
+}
+
+/**
+ * 将「访问」列声明为可排序列。
+ *
+ * @param array<string, string> $columns 可排序列。
+ * @return array<string, string>
+ */
+function rackora_admin_views_sortable_column( $columns ) {
+	$columns['rackora_views'] = 'rackora_views';
+	return $columns;
+}
+
+/**
+ * 按阅读数排序后台列表，同时保留尚无阅读记录（0 访问）的内容。
+ *
+ * @param WP_Query $query 主查询。
+ */
+function rackora_admin_views_orderby( $query ) {
+	if ( ! is_admin() || ! $query->is_main_query() || 'rackora_views' !== $query->get( 'orderby' ) ) {
+		return;
+	}
+
+	$existing = $query->get( 'meta_query' );
+	$clauses  = is_array( $existing ) ? $existing : array();
+	$clauses['rackora_views_order'] = array(
+		'relation' => 'OR',
+		array(
+			'key'     => '_rackora_views',
+			'compare' => 'EXISTS',
+		),
+		array(
+			'key'     => '_rackora_views',
+			'compare' => 'NOT EXISTS',
+		),
+	);
+
+	$query->set( 'meta_query', $clauses );
+	$query->set( 'orderby', 'meta_value_num' );
+}
+
+/**
+ * 注册后台阅读数列与排序钩子。
+ */
+function rackora_register_admin_views_columns() {
+	if ( ! is_admin() || ! rackora_option( 'views_enabled' ) ) {
+		return;
+	}
+
+	add_filter( 'manage_post_posts_columns', 'rackora_admin_views_column' );
+	add_action( 'manage_post_posts_custom_column', 'rackora_admin_views_column_value', 10, 2 );
+	add_filter( 'manage_edit-post_sortable_columns', 'rackora_admin_views_sortable_column' );
+
+	if ( ! rackora_option( 'views_posts_only' ) ) {
+		add_filter( 'manage_page_posts_columns', 'rackora_admin_views_column' );
+		add_action( 'manage_page_posts_custom_column', 'rackora_admin_views_column_value', 10, 2 );
+		add_filter( 'manage_edit-page_sortable_columns', 'rackora_admin_views_sortable_column' );
+	}
+
+	add_action( 'pre_get_posts', 'rackora_admin_views_orderby' );
+}
+add_action( 'admin_init', 'rackora_register_admin_views_columns' );

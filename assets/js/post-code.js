@@ -53,7 +53,9 @@ function buildToolbar(code, language) {
 	const button = document.createElement("button");
 	button.type = "button";
 	button.className = "code-copy";
-	button.setAttribute("aria-label", t("copyCode", "Copy code"));
+	const defaultLabel = t("copyCode", "Copy code");
+	button.setAttribute("aria-label", defaultLabel);
+	button.setAttribute("aria-live", "polite");
 	setButtonState(button, "copy", t("copy", "Copy"));
 
 	let timer = 0;
@@ -61,11 +63,18 @@ function buildToolbar(code, language) {
 		window.clearTimeout(timer);
 		try {
 			await copyText(code.textContent || "");
-			setButtonState(button, "check", t("copied", "Copied"));
+			const copiedText = t("copied", "Copied");
+			setButtonState(button, "check", copiedText);
+			button.setAttribute("aria-label", copiedText);
 		} catch {
-			setButtonState(button, "x", t("copyFailed", "Copy failed"));
+			const failedText = t("copyFailed", "Copy failed");
+			setButtonState(button, "x", failedText);
+			button.setAttribute("aria-label", failedText);
 		}
-		timer = window.setTimeout(() => setButtonState(button, "copy", t("copy", "Copy")), 1600);
+		timer = window.setTimeout(() => {
+			setButtonState(button, "copy", t("copy", "Copy"));
+			button.setAttribute("aria-label", defaultLabel);
+		}, 1600);
 	});
 
 	toolbar.append(label, button);

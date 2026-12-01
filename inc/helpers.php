@@ -173,20 +173,42 @@ function rackora_same_as_urls() {
 }
 
 /**
- * 读取单个主题设置，未保存时回退到默认值。
+ * 读取单个主题设置，未保存时回退到默认值（请求内静态缓存，设置更新时自动重置）。
  *
- * @param string $key 设置键名。
+ * @param string $key   设置键名。
+ * @param bool   $reset 是否清空请求内静态缓存。
  * @return mixed
  */
-function rackora_option( $key ) {
-	$saved = get_option( 'rackora_settings', array() );
-	if ( is_array( $saved ) && array_key_exists( $key, $saved ) ) {
+function rackora_option( $key, $reset = false ) {
+	static $saved = null;
+
+	if ( $reset ) {
+		$saved = null;
+		return null;
+	}
+
+	if ( null === $saved ) {
+		$raw   = get_option( 'rackora_settings', array() );
+		$saved = is_array( $raw ) ? $raw : array();
+	}
+
+	if ( array_key_exists( $key, $saved ) ) {
 		return $saved[ $key ];
 	}
 
 	$defaults = rackora_settings_defaults();
 	return isset( $defaults[ $key ] ) ? $defaults[ $key ] : null;
 }
+
+/**
+ * 主题设置增删改时清空请求内静态缓存。
+ */
+function rackora_flush_option_cache() {
+	rackora_option( '', true );
+}
+add_action( 'add_option_rackora_settings', 'rackora_flush_option_cache' );
+add_action( 'update_option_rackora_settings', 'rackora_flush_option_cache' );
+add_action( 'delete_option_rackora_settings', 'rackora_flush_option_cache' );
 
 /**
  * 输出内联 Lucide 图标。

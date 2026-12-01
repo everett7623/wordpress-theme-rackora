@@ -170,21 +170,56 @@ function rackora_og_locale() {
 }
 
 /**
+ * 读取附件原图的地址与宽高。
+ *
+ * @param int $attachment_id 附件 ID。
+ * @return array{url: string, width: int, height: int}
+ */
+function rackora_attachment_image_meta( $attachment_id ) {
+	$attachment_id = (int) $attachment_id;
+	if ( $attachment_id <= 0 ) {
+		return array(
+			'url'    => '',
+			'width'  => 0,
+			'height' => 0,
+		);
+	}
+
+	$src = wp_get_attachment_image_src( $attachment_id, 'full' );
+	if ( ! is_array( $src ) || empty( $src[0] ) ) {
+		return array(
+			'url'    => '',
+			'width'  => 0,
+			'height' => 0,
+		);
+	}
+
+	return array(
+		'url'    => (string) $src[0],
+		'width'  => isset( $src[1] ) ? (int) $src[1] : 0,
+		'height' => isset( $src[2] ) ? (int) $src[2] : 0,
+	);
+}
+
+/**
  * 收集当前路由的 SEO 信息。
  *
- * @return array{base: string, url: string, title: string, description: string, image: string, image_alt: string, type: string}
+ * @return array{base: string, url: string, title: string, description: string, image: string, image_alt: string, image_width: int, image_height: int, type: string}
  */
 function rackora_seo_context() {
-	$paged   = rackora_current_page();
-	$title   = rackora_plain_text( wp_get_document_title() );
-	$context = array(
-		'base'        => '',
-		'url'         => '',
-		'title'       => $title,
-		'description' => rackora_plain_text( rackora_site_description() ),
-		'image'       => rackora_custom_logo_url(),
-		'image_alt'   => rackora_plain_text( get_bloginfo( 'name', 'display' ) ),
-		'type'        => 'website',
+	$paged      = rackora_current_page();
+	$title      = rackora_plain_text( wp_get_document_title() );
+	$logo_image = rackora_attachment_image_meta( (int) get_theme_mod( 'custom_logo' ) );
+	$context    = array(
+		'base'         => '',
+		'url'          => '',
+		'title'        => $title,
+		'description'  => rackora_plain_text( rackora_site_description() ),
+		'image'        => $logo_image['url'],
+		'image_alt'    => rackora_plain_text( get_bloginfo( 'name', 'display' ) ),
+		'image_width'  => $logo_image['width'],
+		'image_height' => $logo_image['height'],
+		'type'         => 'website',
 	);
 
 	if ( is_front_page() ) {
@@ -197,10 +232,12 @@ function rackora_seo_context() {
 				$seo_title              = rackora_singular_seo_title( $post->ID );
 				$context['title']       = '' !== $seo_title ? $seo_title : rackora_plain_text( get_the_title( $post ) );
 				$context['description'] = rackora_post_description( $post );
-				$thumbnail              = get_the_post_thumbnail_url( $post, 'full' );
-				if ( $thumbnail ) {
-					$context['image']     = $thumbnail;
-					$context['image_alt'] = rackora_post_thumbnail_alt( $post, $context['title'] );
+				$thumb_meta             = rackora_attachment_image_meta( (int) get_post_thumbnail_id( $post ) );
+				if ( '' !== $thumb_meta['url'] ) {
+					$context['image']        = $thumb_meta['url'];
+					$context['image_alt']    = rackora_post_thumbnail_alt( $post, $context['title'] );
+					$context['image_width']  = $thumb_meta['width'];
+					$context['image_height'] = $thumb_meta['height'];
 				}
 			}
 		}
@@ -217,10 +254,12 @@ function rackora_seo_context() {
 			} elseif ( has_excerpt( $posts_page ) ) {
 				$context['description'] = rackora_post_description( $posts_page );
 			}
-			$thumbnail = get_the_post_thumbnail_url( $posts_page, 'full' );
-			if ( $thumbnail ) {
-				$context['image']     = $thumbnail;
-				$context['image_alt'] = rackora_post_thumbnail_alt( $posts_page, $context['title'] );
+			$thumb_meta = rackora_attachment_image_meta( (int) get_post_thumbnail_id( $posts_page ) );
+			if ( '' !== $thumb_meta['url'] ) {
+				$context['image']        = $thumb_meta['url'];
+				$context['image_alt']    = rackora_post_thumbnail_alt( $posts_page, $context['title'] );
+				$context['image_width']  = $thumb_meta['width'];
+				$context['image_height'] = $thumb_meta['height'];
 			}
 		}
 	} elseif ( is_singular() ) {
@@ -231,10 +270,12 @@ function rackora_seo_context() {
 		$context['description'] = rackora_post_description( $post );
 		$context['type']        = rackora_is_template_page( 'about' ) ? 'profile' : ( is_singular( 'post' ) ? 'article' : 'website' );
 
-		$thumbnail = get_the_post_thumbnail_url( $post, 'full' );
-		if ( $thumbnail ) {
-			$context['image']     = $thumbnail;
-			$context['image_alt'] = rackora_post_thumbnail_alt( $post, $context['title'] );
+		$thumb_meta = rackora_attachment_image_meta( (int) get_post_thumbnail_id( $post ) );
+		if ( '' !== $thumb_meta['url'] ) {
+			$context['image']        = $thumb_meta['url'];
+			$context['image_alt']    = rackora_post_thumbnail_alt( $post, $context['title'] );
+			$context['image_width']  = $thumb_meta['width'];
+			$context['image_height'] = $thumb_meta['height'];
 		}
 
 		// 归档页面模板带有自己的列表分页。
@@ -251,11 +292,13 @@ function rackora_seo_context() {
 			$context['description'] = $description;
 		}
 	} elseif ( is_author() ) {
-		$author               = get_queried_object();
-		$context['base']      = get_author_posts_url( $author->ID );
-		$context['type']      = 'profile';
-		$context['image']     = get_avatar_url( $author->ID, array( 'size' => 512 ) );
-		$context['image_alt'] = (string) $author->display_name;
+		$author                  = get_queried_object();
+		$context['base']         = get_author_posts_url( $author->ID );
+		$context['type']         = 'profile';
+		$context['image']        = get_avatar_url( $author->ID, array( 'size' => 512 ) );
+		$context['image_alt']    = (string) $author->display_name;
+		$context['image_width']  = 512;
+		$context['image_height'] = 512;
 
 		$bio = rackora_plain_text( get_the_author_meta( 'description', $author->ID ) );
 		if ( '' !== $bio ) {
@@ -317,6 +360,8 @@ function rackora_render_seo_head() {
 		array( 'property', 'og:url', $context['url'] ),
 		array( 'property', 'og:description', $context['description'] ),
 		array( 'property', 'og:image', $context['image'] ),
+		array( 'property', 'og:image:width', '' !== $context['image'] && $context['image_width'] > 0 ? (string) $context['image_width'] : '' ),
+		array( 'property', 'og:image:height', '' !== $context['image'] && $context['image_height'] > 0 ? (string) $context['image_height'] : '' ),
 		array( 'property', 'og:image:alt', '' !== $context['image'] ? $context['image_alt'] : '' ),
 		array( 'name', 'twitter:card', '' !== $context['image'] ? 'summary_large_image' : 'summary' ),
 		array( 'name', 'twitter:title', $context['title'] ),
@@ -452,7 +497,20 @@ function rackora_render_json_ld( $context = null ) {
 		$post      = get_queried_object();
 		$url       = (string) get_permalink( $post );
 		$headline  = rackora_plain_text( get_the_title( $post ) );
-		$thumbnail = get_the_post_thumbnail_url( $post, 'full' );
+		$thumb_meta = rackora_attachment_image_meta( (int) get_post_thumbnail_id( $post ) );
+		$image_obj  = '' !== $thumb_meta['url']
+			? array_filter(
+				array(
+					'@type'  => 'ImageObject',
+					'url'    => $thumb_meta['url'],
+					'width'  => $thumb_meta['width'] > 0 ? $thumb_meta['width'] : null,
+					'height' => $thumb_meta['height'] > 0 ? $thumb_meta['height'] : null,
+				),
+				static function ( $value ) {
+					return null !== $value;
+				}
+			)
+			: $logo;
 		$category  = rackora_primary_category( $post->ID );
 		$words     = rackora_word_count( $post );
 		$post_tags = get_the_tags( $post->ID );
@@ -490,7 +548,7 @@ function rackora_render_json_ld( $context = null ) {
 				'url'   => $site_url,
 				'logo'  => $logo,
 			),
-			'image'            => $thumbnail ? $thumbnail : rackora_organization_logo_url(),
+			'image'            => $image_obj,
 		);
 		if ( $words > 0 ) {
 			$article['wordCount'] = $words;
