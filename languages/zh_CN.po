@@ -1707,3 +1707,69 @@ msgstr "默认关闭；仅加载已填写且格式有效的服务。若 SEO / �
 #, php-format
 msgid "%s is active, so Rackora leaves canonical, Open Graph, JSON-LD and robots rules to it. Verification codes still apply. Turn off theme analytics if the plugin already installs a tracker."
 msgstr "已检测到 %s，canonical、Open Graph、JSON-LD 与 robots 规则交由该插件输出；站点验证仍然生效。若插件已安装统计脚本，请关闭主题访问分析。"
+
+#: inc/meta.php:356
+#: inc/meta.php:529
+msgid "Overdue"
+msgstr "已过期"
+
+#: inc/meta.php:358
+#: inc/meta.php:530
+msgid "Due soon"
+msgstr "即将到期"
+
+#: inc/meta.php:385
+msgid "All review statuses"
+msgstr "全部复核状态"
+
+#: inc/meta.php:386
+msgid "Needs review (overdue or due soon)"
+msgstr "待复核（已过期或即将到期）"
+
+#: inc/meta.php:387
+msgid "Review overdue"
+msgstr "复核已过期"
+
+#: inc/meta.php:388
+msgid "Review due within 14 days"
+msgstr "14 天内待复核"
+
+#: inc/meta.php:389
+msgid "Has review date"
+msgstr "已设复核日期"
+
+#: inc/meta.php:392
+msgid "Filter by review status"
+msgstr "按复核状态筛选"
+
+#: inc/meta.php:518
+msgid "No posts are overdue or due for review within the next 14 days."
+msgstr "暂无已过期或未来 14 天内需要复核的文章。"
+
+#: inc/meta.php:550
+msgid "View all posts needing review"
+msgstr "查看全部待复核文章"
+
+#: inc/meta.php:565
+msgid "Posts due for review"
+msgstr "待复核文章"
+
+#: inc/settings.php:658
+msgid "Theme caches (page template map and total view count) have been refreshed."
+msgstr "主题缓存（页面模板映射与总阅读数）已刷新。"
+
+#: inc/settings.php:669
+msgid "Cache maintenance"
+msgstr "缓存维护"
+
+#: inc/settings.php:671
+msgid "Refresh cached page template mappings (Archives, Categories, Tags, Links, About) and the site-wide total view count immediately."
+msgstr "立即刷新页面模板映射（归档、分类、标签、友链、关于）与全站总阅读数的缓存。"
+
+#: inc/settings.php:676
+msgid "Refresh theme caches"
+msgstr "刷新主题缓存"
+
+#: inc/settings.php:688
+msgid "You do not have permission to perform this action."
+msgstr "您没有权限执行此操作。"

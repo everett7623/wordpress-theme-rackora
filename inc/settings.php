@@ -650,6 +650,14 @@ function rackora_render_settings_page() {
 			</div>
 		<?php endif; ?>
 		<?php settings_errors(); ?>
+		<?php
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 缓存刷新完成后的只读重定向提示参数。
+		if ( isset( $_GET['rackora_cache_flushed'] ) && '1' === sanitize_key( wp_unslash( $_GET['rackora_cache_flushed'] ) ) ) :
+			?>
+			<div class="notice notice-success is-dismissible">
+				<p><?php esc_html_e( 'Theme caches (page template map and total view count) have been refreshed.', 'rackora' ); ?></p>
+			</div>
+		<?php endif; ?>
 		<form action="options.php" method="post">
 			<?php
 			settings_fields( 'rackora_settings' );
@@ -657,6 +665,43 @@ function rackora_render_settings_page() {
 			submit_button();
 			?>
 		</form>
+		<hr />
+		<h2><?php esc_html_e( 'Cache maintenance', 'rackora' ); ?></h2>
+		<p class="description">
+			<?php esc_html_e( 'Refresh cached page template mappings (Archives, Categories, Tags, Links, About) and the site-wide total view count immediately.', 'rackora' ); ?>
+		</p>
+		<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" style="margin-top:12px;">
+			<input type="hidden" name="action" value="rackora_flush_cache" />
+			<?php wp_nonce_field( 'rackora_flush_cache', 'rackora_flush_cache_nonce' ); ?>
+			<?php submit_button( __( 'Refresh theme caches', 'rackora' ), 'secondary', 'submit', false ); ?>
+		</form>
 	</div>
 	<?php
 }
+
+/**
+ * 处理「外观 → Rackora」的一键清理主题缓存请求。
+ */
+function rackora_handle_flush_cache() {
+	if ( ! current_user_can( 'edit_theme_options' ) ) {
+		wp_die( esc_html__( 'You do not have permission to perform this action.', 'rackora' ), 403 );
+	}
+
+	check_admin_referer( 'rackora_flush_cache', 'rackora_flush_cache_nonce' );
+
+	rackora_template_page_map( true );
+	delete_transient( 'rackora_total_views' );
+	rackora_flush_option_cache();
+
+	$redirect = add_query_arg(
+		array(
+			'page'                  => 'rackora-settings',
+			'rackora_cache_flushed' => '1',
+		),
+		admin_url( 'themes.php' )
+	);
+
+	wp_safe_redirect( $redirect );
+	exit;
+}
+add_action( 'admin_post_rackora_flush_cache', 'rackora_handle_flush_cache' );

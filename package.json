@@ -1,12 +1,13 @@
 {
   "name": "wordpress-theme-rackora",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Rackora, a minimal, content-first WordPress block theme for independent publishing and technical writing.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "check": "node scripts/validate-theme.mjs",
+    "test": "php tests/unit.php",
     "vendor": "node scripts/vendor-highlight.mjs",
     "zip": "node scripts/build-zip.mjs"
   },

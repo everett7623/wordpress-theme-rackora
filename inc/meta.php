@@ -289,3 +289,313 @@ function rackora_save_term_meta( $term_id ) {
 add_action( 'created_post_tag', 'rackora_save_term_meta' );
 add_action( 'edited_post_tag', 'rackora_save_term_meta' );
 add_action( 'edited_category', 'rackora_save_term_meta' );
+
+/**
+ * 判定文章复核日期的状态（overdue / due_soon / scheduled / ''）。
+ *
+ * 均使用 YYYY-MM-DD 字符串按字典序比较，调用方应传入站点时区的日期。
+ *
+ * @param string $due_date    复核日期（YYYY-MM-DD）。
+ * @param string $today       站点今日日期（YYYY-MM-DD），为空时自动取站点当前日期。
+ * @param string $soon_cutoff 即将到期截止日（YYYY-MM-DD），为空时默认为今日起 14 天后。
+ * @return string
+ */
+function rackora_review_due_status( $due_date, $today = '', $soon_cutoff = '' ) {
+	$due_date = trim( (string) $due_date );
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $due_date ) ) {
+		return '';
+	}
+
+	if ( '' === $today || '' === $soon_cutoff ) {
+		$now = current_datetime();
+		if ( '' === $today ) {
+			$today = $now->format( 'Y-m-d' );
+		}
+		if ( '' === $soon_cutoff ) {
+			$soon_cutoff = $now->modify( '+14 days' )->format( 'Y-m-d' );
+		}
+	}
+
+	if ( $due_date < $today ) {
+		return 'overdue';
+	}
+	if ( $due_date <= $soon_cutoff ) {
+		return 'due_soon';
+	}
+	return 'scheduled';
+}
+
+/**
+ * 在后台文章列表中追加「下次复核」列。
+ *
+ * @param array<string, string> $columns 现有列。
+ * @return array<string, string>
+ */
+function rackora_admin_review_column( $columns ) {
+	$columns['rackora_review_due'] = __( 'Next review due', 'rackora' );
+	return $columns;
+}
+
+/**
+ * 渲染后台文章列表中的复核日期与状态标识。
+ *
+ * @param string $column  列名。
+ * @param int    $post_id 文章 ID。
+ */
+function rackora_admin_review_column_value( $column, $post_id ) {
+	if ( 'rackora_review_due' !== $column ) {
+		return;
+	}
+
+	$due    = (string) get_post_meta( $post_id, '_rackora_review_due', true );
+	$status = rackora_review_due_status( $due );
+	if ( '' === $status ) {
+		echo '<span aria-hidden="true">&mdash;</span>';
+		return;
+	}
+
+	echo esc_html( $due );
+	if ( 'overdue' === $status ) {
+		printf( ' <span style="color:#b32d2e;font-weight:600;">(%s)</span>', esc_html__( 'Overdue', 'rackora' ) );
+	} elseif ( 'due_soon' === $status ) {
+		printf( ' <span style="color:#996800;font-weight:600;">(%s)</span>', esc_html__( 'Due soon', 'rackora' ) );
+	}
+}
+
+/**
+ * 将「下次复核」列声明为可排序列。
+ *
+ * @param array<string, string> $columns 可排序列。
+ * @return array<string, string>
+ */
+function rackora_admin_review_sortable_column( $columns ) {
+	$columns['rackora_review_due'] = 'rackora_review_due';
+	return $columns;
+}
+
+/**
+ * 在后台文章列表筛选栏添加复核状态下拉框。
+ *
+ * @param string $post_type 当前内容类型。
+ */
+function rackora_admin_review_filter_dropdown( $post_type ) {
+	if ( 'post' !== $post_type ) {
+		return;
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 后台列表只读筛选参数。
+	$current = isset( $_GET['rackora_review_filter'] ) ? sanitize_key( wp_unslash( $_GET['rackora_review_filter'] ) ) : '';
+	$options = array(
+		''          => __( 'All review statuses', 'rackora' ),
+		'attention' => __( 'Needs review (overdue or due soon)', 'rackora' ),
+		'overdue'   => __( 'Review overdue', 'rackora' ),
+		'due_soon'  => __( 'Review due within 14 days', 'rackora' ),
+		'scheduled' => __( 'Has review date', 'rackora' ),
+	);
+
+	echo '<label class="screen-reader-text" for="rackora-review-filter">' . esc_html__( 'Filter by review status', 'rackora' ) . '</label>';
+	echo '<select name="rackora_review_filter" id="rackora-review-filter">';
+	foreach ( $options as $value => $label ) {
+		printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $value ), selected( $current, $value, false ), esc_html( $label ) );
+	}
+	echo '</select>';
+}
+
+/**
+ * 处理后台文章列表的复核状态筛选与排序。
+ *
+ * @param WP_Query $query 主查询。
+ */
+function rackora_admin_review_query( $query ) {
+	if ( ! is_admin() || ! $query->is_main_query() || 'post' !== $query->get( 'post_type' ) ) {
+		return;
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 后台列表只读筛选参数。
+	$filter  = isset( $_GET['rackora_review_filter'] ) ? sanitize_key( wp_unslash( $_GET['rackora_review_filter'] ) ) : '';
+	$orderby = $query->get( 'orderby' );
+
+	if ( '' === $filter && 'rackora_review_due' !== $orderby ) {
+		return;
+	}
+
+	$existing = $query->get( 'meta_query' );
+	$clauses  = is_array( $existing ) ? $existing : array();
+	$now      = current_datetime();
+	$today    = $now->format( 'Y-m-d' );
+	$cutoff   = $now->modify( '+14 days' )->format( 'Y-m-d' );
+
+	switch ( $filter ) {
+		case 'overdue':
+			$clauses['rackora_review_filter'] = array(
+				'relation' => 'AND',
+				array(
+					'key'     => '_rackora_review_due',
+					'value'   => '',
+					'compare' => '!=',
+				),
+				array(
+					'key'     => '_rackora_review_due',
+					'value'   => $today,
+					'compare' => '<',
+				),
+			);
+			break;
+		case 'due_soon':
+			$clauses['rackora_review_filter'] = array(
+				'key'     => '_rackora_review_due',
+				'value'   => array( $today, $cutoff ),
+				'compare' => 'BETWEEN',
+			);
+			break;
+		case 'attention':
+			$clauses['rackora_review_filter'] = array(
+				'relation' => 'AND',
+				array(
+					'key'     => '_rackora_review_due',
+					'value'   => '',
+					'compare' => '!=',
+				),
+				array(
+					'key'     => '_rackora_review_due',
+					'value'   => $cutoff,
+					'compare' => '<=',
+				),
+			);
+			break;
+		case 'scheduled':
+			$clauses['rackora_review_filter'] = array(
+				'key'     => '_rackora_review_due',
+				'value'   => '',
+				'compare' => '!=',
+			);
+			break;
+	}
+
+	if ( 'rackora_review_due' === $orderby ) {
+		if ( '' === $filter ) {
+			$clauses['rackora_review_order'] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => '_rackora_review_due',
+					'compare' => 'EXISTS',
+				),
+				array(
+					'key'     => '_rackora_review_due',
+					'compare' => 'NOT EXISTS',
+				),
+			);
+		} else {
+			$query->set( 'meta_key', '_rackora_review_due' );
+		}
+		$query->set( 'orderby', 'meta_value' );
+	}
+
+	$query->set( 'meta_query', $clauses );
+}
+
+/**
+ * 注册后台文章列表的复核列、筛选器与排序钩子。
+ */
+function rackora_register_admin_review_ui() {
+	if ( ! is_admin() ) {
+		return;
+	}
+
+	add_filter( 'manage_post_posts_columns', 'rackora_admin_review_column' );
+	add_action( 'manage_post_posts_custom_column', 'rackora_admin_review_column_value', 10, 2 );
+	add_filter( 'manage_edit-post_sortable_columns', 'rackora_admin_review_sortable_column' );
+	add_action( 'restrict_manage_posts', 'rackora_admin_review_filter_dropdown' );
+	add_action( 'pre_get_posts', 'rackora_admin_review_query' );
+}
+add_action( 'admin_init', 'rackora_register_admin_review_ui' );
+
+/**
+ * 渲染仪表盘「待复核文章」小组件。
+ */
+function rackora_render_review_dashboard_widget() {
+	$now    = current_datetime();
+	$today  = $now->format( 'Y-m-d' );
+	$cutoff = $now->modify( '+14 days' )->format( 'Y-m-d' );
+
+	$posts = get_posts(
+		array(
+			'post_type'              => 'post',
+			'post_status'            => 'publish',
+			'posts_per_page'         => 10,
+			'meta_key'               => '_rackora_review_due', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'orderby'                => 'meta_value',
+			'order'                  => 'ASC',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+			'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'relation' => 'AND',
+				array(
+					'key'     => '_rackora_review_due',
+					'value'   => '',
+					'compare' => '!=',
+				),
+				array(
+					'key'     => '_rackora_review_due',
+					'value'   => $cutoff,
+					'compare' => '<=',
+				),
+			),
+		)
+	);
+
+	if ( ! $posts ) {
+		echo '<p>' . esc_html__( 'No posts are overdue or due for review within the next 14 days.', 'rackora' ) . '</p>';
+		return;
+	}
+
+	echo '<ul style="margin:0;">';
+	foreach ( $posts as $post ) {
+		$due      = (string) get_post_meta( $post->ID, '_rackora_review_due', true );
+		$status   = rackora_review_due_status( $due, $today, $cutoff );
+		$title    = rackora_plain_text( get_the_title( $post ) );
+		$edit_url = get_edit_post_link( $post->ID );
+		$badge    = 'overdue' === $status
+			? sprintf( '<span style="color:#b32d2e;font-weight:600;">%s</span>', esc_html__( 'Overdue', 'rackora' ) )
+			: sprintf( '<span style="color:#996800;font-weight:600;">%s</span>', esc_html__( 'Due soon', 'rackora' ) );
+
+		echo '<li style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:6px 0;border-bottom:1px solid #f0f0f1;">';
+		if ( $edit_url ) {
+			printf( '<a href="%1$s">%2$s</a>', esc_url( $edit_url ), esc_html( $title ) );
+		} else {
+			echo '<span>' . esc_html( $title ) . '</span>';
+		}
+		printf( '<span style="white-space:nowrap;font-size:12px;color:#50575e;">%1$s · %2$s</span>', esc_html( $due ), $badge ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $badge 已转义。
+		echo '</li>';
+	}
+	echo '</ul>';
+
+	$all_url = add_query_arg(
+		array(
+			'post_type'             => 'post',
+			'rackora_review_filter' => 'attention',
+		),
+		admin_url( 'edit.php' )
+	);
+	printf(
+		'<p style="margin:12px 0 0;"><a href="%1$s">%2$s</a></p>',
+		esc_url( $all_url ),
+		esc_html__( 'View all posts needing review', 'rackora' )
+	);
+}
+
+/**
+ * 为可编辑文章的后台用户注册仪表盘复核提醒小组件。
+ */
+function rackora_register_review_dashboard_widget() {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+
+	wp_add_dashboard_widget(
+		'rackora_review_due_widget',
+		__( 'Posts due for review', 'rackora' ),
+		'rackora_render_review_dashboard_widget'
+	);
+}
+add_action( 'wp_dashboard_setup', 'rackora_register_review_dashboard_widget' );

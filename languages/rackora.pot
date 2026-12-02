@@ -1703,3 +1703,69 @@ msgstr ""
 #, php-format
 msgid "%s is active, so Rackora leaves canonical, Open Graph, JSON-LD and robots rules to it. Verification codes still apply. Turn off theme analytics if the plugin already installs a tracker."
 msgstr ""
+
+#: inc/meta.php:356
+#: inc/meta.php:529
+msgid "Overdue"
+msgstr ""
+
+#: inc/meta.php:358
+#: inc/meta.php:530
+msgid "Due soon"
+msgstr ""
+
+#: inc/meta.php:385
+msgid "All review statuses"
+msgstr ""
+
+#: inc/meta.php:386
+msgid "Needs review (overdue or due soon)"
+msgstr ""
+
+#: inc/meta.php:387
+msgid "Review overdue"
+msgstr ""
+
+#: inc/meta.php:388
+msgid "Review due within 14 days"
+msgstr ""
+
+#: inc/meta.php:389
+msgid "Has review date"
+msgstr ""
+
+#: inc/meta.php:392
+msgid "Filter by review status"
+msgstr ""
+
+#: inc/meta.php:518
+msgid "No posts are overdue or due for review within the next 14 days."
+msgstr ""
+
+#: inc/meta.php:550
+msgid "View all posts needing review"
+msgstr ""
+
+#: inc/meta.php:565
+msgid "Posts due for review"
+msgstr ""
+
+#: inc/settings.php:658
+msgid "Theme caches (page template map and total view count) have been refreshed."
+msgstr ""
+
+#: inc/settings.php:669
+msgid "Cache maintenance"
+msgstr ""
+
+#: inc/settings.php:671
+msgid "Refresh cached page template mappings (Archives, Categories, Tags, Links, About) and the site-wide total view count immediately."
+msgstr ""
+
+#: inc/settings.php:676
+msgid "Refresh theme caches"
+msgstr ""
+
+#: inc/settings.php:688
+msgid "You do not have permission to perform this action."
+msgstr ""

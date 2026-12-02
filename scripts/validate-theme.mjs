@@ -114,7 +114,7 @@ for (const [k, v] of poMap) {
 }
 
 for (const file of walk(".", ".php")) {
-  if (file.startsWith("languages/")) continue;
+  if (file.startsWith("languages/") || file.startsWith("tests/")) continue;
   const src = read(file);
   for (const m of src.matchAll(/\b(?:__|esc_html__|esc_html_e|esc_attr__|esc_attr_e|_e)\(\s*'((?:\\'|[^'])+)'\s*,\s*'rackora'\s*\)/g)) {
     const key = m[1].replace(/\\'/g, "'");

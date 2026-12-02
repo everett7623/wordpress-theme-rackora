@@ -597,7 +597,7 @@ function rackora_date_archive_title() {
  */
 function rackora_slugify_heading( $text ) {
 	$text = rackora_plain_text( $text );
-	$text = mb_strtolower( $text, 'UTF-8' );
+	$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
 	$text = preg_replace( '/[^\p{L}\p{N}\s-]+/u', '', $text );
 	$text = preg_replace( '/[\s_]+/u', '-', $text );
 	$text = preg_replace( '/-+/', '-', $text );

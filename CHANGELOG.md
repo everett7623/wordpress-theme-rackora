@@ -2,6 +2,20 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。GitHub Release 的说明与此文件对应章节保持一致。
 
+## [0.8.0] - 2026-12-02
+
+### 新功能
+
+- Highlight.js 高亮语言包补齐 `php`、`markdown`、`diff`（共 20 种语言），并在前端代码模块补充 `md`、`patch`、`php-template`、`phtml` 别名
+- 文章复核提醒（`_rackora_review_due`）落地：后台文章列表新增可排序的「下次复核」列与复核状态筛选器（已过期 / 14 天内到期 / 待复核 / 已设复核日期），并新增仪表盘「待复核文章」小组件
+- 主题设置页（外观 → Rackora）新增「缓存维护」区域，支持一键刷新页面模板映射与全站总阅读数 Transient 缓存
+
+### 工程与测试
+
+- 新增零依赖核心纯函数单元测试（`tests/unit.php`，可通过 `pnpm test` 或 `php tests/unit.php` 运行），覆盖 `rackora_plain_text()`、`rackora_slugify_heading()`、`rackora_inject_heading_ids()`、`rackora_apply_heading_outline_ids()`、`rackora_client_ip()`、`rackora_guess_social_platform()`、`rackora_review_due_status()` 与 `rackora_sanitize_post_meta()`
+- 为 `rackora_slugify_heading()` 补充无 `mbstring` 扩展环境下的 `strtolower()` 兜底兼容
+- 同步更新 `rackora.pot`、`zh_CN.po`、`zh_CN.mo` 与 `zh_CN.l10n.php` 翻译文件
+
 ## [0.7.0] - 2026-12-01
 
 ### 新功能

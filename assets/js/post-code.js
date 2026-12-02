@@ -25,6 +25,10 @@ const LANGUAGE_ALIASES = {
 	conf: "nginx",
 	docker: "dockerfile",
 	toml: "ini",
+	md: "markdown",
+	patch: "diff",
+	"php-template": "php",
+	phtml: "php",
 };
 
 function findLanguageClass(element) {
