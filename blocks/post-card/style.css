@@ -7,18 +7,18 @@
 	background: color-mix(in srgb, var(--rack-surface) 94%, var(--rack-paper));
 	border: 1px solid color-mix(in srgb, var(--rack-line) 82%, transparent);
 	border-radius: 8px;
-	box-shadow: 0 1px 2px rgb(0 0 0 / 2%);
+	box-shadow: var(--rack-shadow-xs);
 	transition:
-		background-color 160ms ease,
-		border-color 160ms ease,
-		box-shadow 160ms ease,
-		transform 160ms ease;
+		background-color var(--rack-duration) var(--rack-ease),
+		border-color var(--rack-duration) var(--rack-ease),
+		box-shadow var(--rack-duration) var(--rack-ease),
+		transform var(--rack-duration) var(--rack-ease);
 }
 
 .post-entry:hover {
 	background: var(--rack-surface);
 	border-color: color-mix(in srgb, var(--rack-accent) 20%, var(--rack-line));
-	box-shadow: 0 8px 22px rgb(0 0 0 / 4%);
+	box-shadow: var(--rack-shadow-sm);
 	transform: translateY(-1px);
 }
 
@@ -63,6 +63,7 @@
 	color: var(--rack-muted);
 	font-family: var(--rack-font-mono);
 	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
 }
 
 .post-entry .category-link {
@@ -85,11 +86,13 @@
 	margin: 7px 0 8px;
 	font-size: 1.24rem;
 	line-height: 1.36;
+	text-wrap: balance;
 }
 
 .post-entry__title a {
 	color: var(--rack-ink);
 	text-decoration: none;
+	transition: color var(--rack-duration) var(--rack-ease);
 }
 
 .post-entry__title a:hover {
@@ -102,6 +105,7 @@
 	margin: 0 0 14px;
 	color: var(--rack-ink-soft);
 	line-height: 1.65;
+	text-wrap: pretty;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 }

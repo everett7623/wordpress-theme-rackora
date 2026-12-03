@@ -2,6 +2,16 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。GitHub Release 的说明与此文件对应章节保持一致。
 
+## [0.8.1] - 2026-12-03
+
+### 视觉与排版精修
+
+- 沉淀项目级设计规范文档 `docs/DESIGN.md`，融合出版级排版、微交互与去 AI 味设计原则（不打包进发行 ZIP）
+- 全局引入统一缓动与复合微阴影令牌（`--rack-ease`、`--rack-duration`、`--rack-shadow-xs`/`sm`）并优化深浅色模式字体抗锯齿，提升卡片、侧栏与代码块的纸面层次感
+- 标题系启用 `text-wrap: balance`，正文段落、引用与图注启用 `text-wrap: pretty` 减少孤字；分页状态、文章卡片元数据与正文表格启用 `tabular-nums` 等宽数字对齐
+- 为图标按钮、分页链接、代码复制按钮、标题锚点、正文链接与表格行补齐平滑过渡与克制 `:active` 触感反馈（完整遵循 `prefers-reduced-motion`）
+- 新增出版级静态架构图 / 流程图容器样式（`.rackora-diagram` 与 `figure:has(> svg)`），并适配深浅色与打印分页防截断
+
 ## [0.8.0] - 2026-12-02
 
 ### 新功能

@@ -26,6 +26,7 @@
 	scroll-margin-top: calc(var(--rack-header-height) + var(--rack-admin-bar) + 28px);
 	color: var(--rack-ink);
 	line-height: 1.35;
+	text-wrap: balance;
 }
 
 .article-content h2 {
@@ -63,6 +64,9 @@
 	color: var(--rack-muted);
 	opacity: 0;
 	text-decoration: none;
+	transition:
+		opacity var(--rack-duration) var(--rack-ease),
+		color var(--rack-duration) var(--rack-ease);
 }
 
 .article-content h2 .heading-anchor {
@@ -95,8 +99,23 @@
 	margin-top: 0.45em;
 }
 
+.article-content p,
+.article-content blockquote,
+.article-content figcaption,
+.article-content .wp-element-caption {
+	text-wrap: pretty;
+}
+
 .article-content a {
 	font-weight: 560;
+	text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+	transition:
+		color var(--rack-duration) var(--rack-ease),
+		text-decoration-color var(--rack-duration) var(--rack-ease);
+}
+
+.article-content a:hover {
+	text-decoration-color: currentColor;
 }
 
 .article-content a[rel~="sponsored"]::after {
@@ -124,6 +143,37 @@
 	color: var(--rack-muted);
 	font-size: 0.78rem;
 	text-align: center;
+}
+
+/* 出版级静态架构图 / 流程图容器（支持 .rackora-diagram 或直接嵌入 SVG 的 figure） */
+.article-content .rackora-diagram,
+.article-content figure:has(> svg) {
+	margin: 1.65em 0;
+	padding: 20px;
+	background: var(--rack-surface);
+	border: 1px solid var(--rack-line);
+	border-radius: var(--rack-radius);
+	box-shadow: var(--rack-shadow-xs);
+}
+
+.article-content .rackora-diagram svg,
+.article-content figure:has(> svg) > svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-inline: auto;
+}
+
+.article-content .rackora-diagram img {
+	display: block;
+	margin-inline: auto;
+}
+
+.article-content .rackora-diagram figcaption,
+.article-content figure:has(> svg) figcaption {
+	margin-top: 12px;
+	padding-top: 10px;
+	border-top: 1px solid var(--rack-line);
 }
 
 .article-content blockquote {
@@ -184,6 +234,7 @@
 	background: var(--rack-code);
 	border: 1px solid var(--rack-line-strong);
 	border-radius: var(--rack-radius);
+	box-shadow: var(--rack-shadow-xs);
 }
 
 .code-toolbar {
@@ -214,11 +265,19 @@
 	border: 0;
 	border-radius: 4px;
 	cursor: pointer;
+	transition:
+		color var(--rack-duration) var(--rack-ease),
+		background-color var(--rack-duration) var(--rack-ease),
+		transform var(--rack-duration) var(--rack-ease);
 }
 
 .code-copy:hover {
 	color: #fff;
 	background: #1d2b25;
+}
+
+.code-copy:active {
+	transform: scale(0.96);
 }
 
 .code-copy svg {
@@ -299,6 +358,7 @@
 	min-width: 620px;
 	border-collapse: collapse;
 	font-size: 0.88rem;
+	font-variant-numeric: tabular-nums;
 	line-height: 1.5;
 }
 
@@ -325,6 +385,10 @@
 
 .article-content tr:last-child td {
 	border-bottom: 0;
+}
+
+.article-content tbody tr {
+	transition: background-color var(--rack-duration) var(--rack-ease);
 }
 
 .article-content tbody tr:hover {
@@ -433,7 +497,16 @@
 	}
 
 	.table-scroll,
-	.code-block {
+	.code-block,
+	.article-content .rackora-diagram,
+	.article-content figure:has(> svg) {
 		break-inside: avoid;
+	}
+
+	.article-content .rackora-diagram,
+	.article-content figure:has(> svg) {
+		background: #fff;
+		border-color: #ccc;
+		box-shadow: none;
 	}
 }
