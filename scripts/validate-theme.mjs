@@ -45,6 +45,26 @@ for (const dir of readdirSync(path.join(root, "blocks"))) {
   }
 }
 
+// 2b. 静态清单与目录文件保持一致，避免新增区块或核心区块样式遗漏注册
+const parsePhpArray = (source, fnName) => {
+  const match = source.match(new RegExp(`function\\s+${fnName}\\(\\)[\\s\\S]*?return\\s+array\\(([\\s\\S]*?)\\);`));
+  return match ? [...match[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort() : [];
+};
+const blockDirs = readdirSync(path.join(root, "blocks"))
+  .filter((dir) => existsSync(path.join(root, "blocks", dir, "block.json")))
+  .sort();
+const listedBlocks = parsePhpArray(read("inc/blocks.php"), "rackora_custom_block_slugs");
+if (JSON.stringify(blockDirs) !== JSON.stringify(listedBlocks)) {
+  errors.push(`inc/blocks.php 静态区块清单与 blocks/ 目录不一致`);
+}
+const coreCssSlugs = list("assets/css/blocks", ".css")
+  .map((f) => path.basename(f, ".css"))
+  .sort();
+const listedCoreCss = parsePhpArray(read("inc/assets.php"), "rackora_core_block_style_slugs");
+if (JSON.stringify(coreCssSlugs) !== JSON.stringify(listedCoreCss)) {
+  errors.push(`inc/assets.php 核心区块样式清单与 assets/css/blocks/ 目录不一致`);
+}
+
 // 3. 自定义模板与模板部件都有对应文件
 for (const template of theme.customTemplates || []) {
   if (!existsSync(path.join(root, "templates", `${template.name}.html`))) errors.push(`缺少模板 templates/${template.name}.html`);

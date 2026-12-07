@@ -3,9 +3,9 @@ return array(
   'domain' => 'rackora',
   'plural-forms' => 'nplurals=1; plural=0;',
   'language' => 'zh_CN',
-  'project-id-version' => 'Rackora 0.8.0',
+  'project-id-version' => 'Rackora 0.8.2',
   'pot-creation-date' => '',
-  'po-revision-date' => '2026-12-02 12:25+0800',
+  'po-revision-date' => '2026-12-07 12:28+0800',
   'messages' => 
   array(
     '"Follow theme setting" uses the global tag policy under Appearance → Rackora; keep selected tags indexable here.' => '“跟随主题”使用「外观 → Rackora」中的全局策略；保留的标签可在这里单独允许索引。',
@@ -329,6 +329,7 @@ return array(
     'View all posts needing review' => '查看全部待复核文章',
     'View archives' => '查看归档',
     'View every post in this category' => '查看该分类下的全部内容',
+    'View larger image' => '查看大图',
     'Views are not counted for this content.' => '该内容不参与阅读计数。',
     'Visitors can still switch with the header button; their choice is remembered in the browser.' => '访客仍可使用页头按钮切换，选择会保存在浏览器中。',
     'Visits' => '访问',

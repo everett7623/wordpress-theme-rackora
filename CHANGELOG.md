@@ -2,6 +2,20 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。GitHub Release 的说明与此文件对应章节保持一致。
 
+## [0.8.2] - 2026-12-07
+
+### 修复
+
+- 修复前端文章目录（`assets/js/post-toc.js`）未过滤空标题及 `<pre>`/`<script>`/`<style>`/`<textarea>` 内标题标签导致与服务端锚点不一致的问题
+- 修复密码保护文章未解锁时仍渲染顶部阅读进度条的问题
+- 为无 `alt` 文本的经典内容灯箱图片补齐 `aria-label` 无障碍名称，并支持通过 `data-no-lightbox` 跳过灯箱绑定
+
+### 性能与工程
+
+- 消除每次请求在 `init` 阶段执行 `glob()` 磁盘扫描的开销，改用静态区块/样式清单并在 `scripts/validate-theme.mjs` 中强制校验清单与目录一致
+- 优化阅读进度条脚本，通过缓存 `maxScroll` 与 `ResizeObserver` 避免滚动期间重复读取 `scrollHeight` 触发布局回流
+- 在 `.github/workflows/release.yml` 发布流水线中接入 `php tests/unit.php` 自动回归测试
+
 ## [0.8.1] - 2026-12-03
 
 ### 视觉与排版精修

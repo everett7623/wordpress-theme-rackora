@@ -26,6 +26,9 @@ jobs:
       - name: Validate theme
         run: node scripts/validate-theme.mjs
 
+      - name: Run PHP unit tests
+        run: php tests/unit.php
+
       - name: Verify tag matches theme version
         shell: bash
         run: |

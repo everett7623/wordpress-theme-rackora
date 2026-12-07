@@ -1773,3 +1773,7 @@ msgstr "刷新主题缓存"
 #: inc/settings.php:688
 msgid "You do not have permission to perform this action."
 msgstr "您没有权限执行此操作。"
+
+#: inc/assets.php:185
+msgid "View larger image"
+msgstr "查看大图"

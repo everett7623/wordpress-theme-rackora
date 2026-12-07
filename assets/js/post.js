@@ -60,7 +60,7 @@ function initAffiliateMarkup(content) {
 // 核心图片区块自带「点击放大」，这里只处理经典内容或 HTML 中的图片。
 function initLightbox(content) {
 	const images = Array.from(content.querySelectorAll("img")).filter(
-		(img) => !img.closest("a, .wp-block-image, .wp-lightbox-container"),
+		(img) => !img.hasAttribute("data-no-lightbox") && !img.closest("a, .wp-block-image, .wp-lightbox-container"),
 	);
 	if (!images.length) return;
 
@@ -89,10 +89,14 @@ function initLightbox(content) {
 		dialog.showModal();
 	};
 
+	const fallbackLabel = t("zoomImage", "View larger image");
 	for (const img of images) {
 		img.classList.add("is-zoomable");
 		img.tabIndex = 0;
 		img.setAttribute("role", "button");
+		if (!img.getAttribute("aria-label") && !img.alt?.trim()) {
+			img.setAttribute("aria-label", fallbackLabel);
+		}
 		img.addEventListener("click", () => open(img));
 		img.addEventListener("keydown", (event) => {
 			if (event.key === "Enter" || event.key === " ") {
@@ -107,11 +111,11 @@ function initReadingProgress() {
 	const progress = document.querySelector("[data-reading-progress]");
 	if (!progress) return;
 
+	let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 	let scheduled = false;
 	const update = () => {
 		scheduled = false;
-		const max = document.documentElement.scrollHeight - window.innerHeight;
-		const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+		const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
 		// transform 只触发合成，不像修改 width 那样每次滚动都引起布局。
 		progress.style.transform = `scaleX(${ratio})`;
 	};
@@ -120,8 +124,15 @@ function initReadingProgress() {
 		scheduled = true;
 		window.requestAnimationFrame(update);
 	};
+	const measure = () => {
+		maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+		schedule();
+	};
 	window.addEventListener("scroll", schedule, { passive: true });
-	window.addEventListener("resize", schedule);
+	window.addEventListener("resize", measure, { passive: true });
+	if (typeof ResizeObserver === "function") {
+		new ResizeObserver(measure).observe(document.documentElement);
+	}
 	update();
 }
 

@@ -76,23 +76,37 @@ function rackora_enqueue_assets() {
 add_action( 'wp_enqueue_scripts', 'rackora_enqueue_assets', 20 );
 
 /**
+ * 核心区块按需样式清单（与 assets/css/blocks/*.css 保持一致，由 scripts/validate-theme.mjs 校验）。
+ *
+ * @return string[]
+ */
+function rackora_core_block_style_slugs() {
+	return array(
+		'breadcrumbs',
+		'categories',
+		'comments',
+		'navigation',
+		'post-content',
+		'post-navigation-link',
+		'post-terms',
+		'search',
+		'social-links',
+		'tag-cloud',
+	);
+}
+
+/**
  * 按需加载核心区块的主题样式：assets/css/blocks/{name}.css 对应 core/{name}，
  * 只有页面实际渲染该区块时才输出。
  */
 function rackora_enqueue_core_block_styles() {
-	$files = glob( get_theme_file_path( 'assets/css/blocks/*.css' ) );
-	if ( ! $files ) {
-		return;
-	}
-
-	foreach ( $files as $file ) {
-		$name = basename( $file, '.css' );
+	foreach ( rackora_core_block_style_slugs() as $name ) {
 		wp_enqueue_block_style(
 			'core/' . $name,
 			array(
 				'handle' => 'rackora-core-' . $name,
 				'src'    => get_theme_file_uri( 'assets/css/blocks/' . $name . '.css' ),
-				'path'   => $file,
+				'path'   => get_theme_file_path( 'assets/css/blocks/' . $name . '.css' ),
 				'ver'    => RACKORA_VERSION,
 			)
 		);
@@ -166,6 +180,7 @@ function rackora_print_script_config() {
 				'productTable' => __( 'Product comparison table', 'rackora' ),
 				'dataTable'    => __( 'Data table', 'rackora' ),
 				'sponsored'    => __( 'Sponsored', 'rackora' ),
+				'zoomImage'    => __( 'View larger image', 'rackora' ),
 			)
 		);
 	}
@@ -184,7 +199,7 @@ add_action( 'wp_head', 'rackora_print_script_config', 4 );
  * 文章与页面顶部的阅读进度条。
  */
 function rackora_render_reading_progress() {
-	if ( is_singular( 'post' ) ) {
+	if ( is_singular( 'post' ) && ! post_password_required() ) {
 		echo '<div class="reading-progress" aria-hidden="true"><span data-reading-progress></span></div>';
 	}
 }

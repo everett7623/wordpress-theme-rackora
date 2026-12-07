@@ -119,7 +119,9 @@ function initMobileToc(section, navigation) {
 export function initTableOfContents(content) {
 	const section = document.querySelector("[data-toc-container]");
 	const navigation = section?.querySelector("[data-toc]");
-	const headings = Array.from(content.querySelectorAll("h2, h3"));
+	const headings = Array.from(content.querySelectorAll("h2, h3")).filter(
+		(heading) => !heading.closest("pre, script, style, textarea") && Boolean(heading.textContent?.trim()),
+	);
 	if (headings.length < 2) return;
 
 	const serverToc = Boolean(navigation && navigation.children.length);

@@ -8,6 +8,37 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * 主题自定义区块目录清单（与 blocks/<slug>/block.json 保持一致，由 scripts/validate-theme.mjs 校验）。
+ *
+ * @return string[]
+ */
+function rackora_custom_block_slugs() {
+	return array(
+		'ad-card',
+		'ad-slot',
+		'archive-heading',
+		'archives-timeline',
+		'color-scheme-toggle',
+		'featured-entry',
+		'filing',
+		'friend-links',
+		'home-heading',
+		'pagination',
+		'post-card',
+		'post-disclosure',
+		'post-license',
+		'post-meta',
+		'post-recent-comments',
+		'post-series',
+		'post-toc',
+		'related-posts',
+		'share-bar',
+		'site-stats',
+		'term-index',
+	);
+}
+
+/**
  * 注册编辑器脚本与 blocks/ 下的全部区块。
  */
 function rackora_register_blocks() {
@@ -19,10 +50,8 @@ function rackora_register_blocks() {
 		true
 	);
 
-	$files = glob( get_theme_file_path( 'blocks/*/block.json' ) );
-
-	foreach ( $files ? $files : array() as $file ) {
-		register_block_type( dirname( $file ) );
+	foreach ( rackora_custom_block_slugs() as $slug ) {
+		register_block_type( get_theme_file_path( 'blocks/' . $slug ) );
 	}
 }
 add_action( 'init', 'rackora_register_blocks' );
@@ -34,9 +63,9 @@ add_action( 'init', 'rackora_register_blocks' );
  */
 function rackora_block_inspector_map() {
 	$inspector = array();
-	$files     = glob( get_theme_file_path( 'blocks/*/block.json' ) );
 
-	foreach ( $files ? $files : array() as $file ) {
+	foreach ( rackora_custom_block_slugs() as $slug ) {
+		$file = get_theme_file_path( 'blocks/' . $slug . '/block.json' );
 		// 只把 block.json 中声明的属性交给通用属性面板，排除区块支持自动添加的属性。
 		$metadata = wp_json_file_decode( $file, array( 'associative' => true ) );
 		if ( ! is_array( $metadata ) || empty( $metadata['name'] ) ) {
