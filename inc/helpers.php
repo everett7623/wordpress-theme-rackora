@@ -432,7 +432,7 @@ function rackora_primary_category( $post_id ) {
  */
 function rackora_word_count( $post = null ) {
 	$post = get_post( $post );
-	if ( ! $post ) {
+	if ( ! $post || post_password_required( $post ) ) {
 		return 0;
 	}
 
@@ -444,7 +444,7 @@ function rackora_word_count( $post = null ) {
 	$text = wp_strip_all_tags( strip_shortcodes( $post->post_content ) );
 	$text = (string) preg_replace( '/\s+/u', '', $text );
 
-	$cache[ $post->ID ] = mb_strlen( $text );
+	$cache[ $post->ID ] = function_exists( 'mb_strlen' ) ? mb_strlen( $text, 'UTF-8' ) : (int) preg_match_all( '/./u', $text );
 	return $cache[ $post->ID ];
 }
 
@@ -458,7 +458,7 @@ function rackora_word_count( $post = null ) {
  */
 function rackora_reading_minutes( $post = null ) {
 	$post = get_post( $post );
-	if ( ! $post ) {
+	if ( ! $post || post_password_required( $post ) ) {
 		return 0;
 	}
 
@@ -580,11 +580,14 @@ function rackora_date_archive_parts() {
  */
 function rackora_date_archive_title() {
 	$parts = rackora_date_archive_parts();
-	if ( $parts['day'] ) {
-		return date_i18n( get_option( 'date_format' ), mktime( 0, 0, 0, $parts['month'], $parts['day'], $parts['year'] ) );
+	$tz    = wp_timezone();
+	if ( $parts['day'] && checkdate( $parts['month'], $parts['day'], $parts['year'] ) ) {
+		$date = new DateTimeImmutable( sprintf( '%04d-%02d-%02d 00:00:00', $parts['year'], $parts['month'], $parts['day'] ), $tz );
+		return wp_date( (string) get_option( 'date_format' ), $date->getTimestamp(), $tz );
 	}
-	if ( $parts['month'] ) {
-		return date_i18n( _x( 'F Y', 'monthly archives date format', 'rackora' ), mktime( 0, 0, 0, $parts['month'], 1, $parts['year'] ) );
+	if ( $parts['month'] && checkdate( $parts['month'], 1, $parts['year'] ) ) {
+		$date = new DateTimeImmutable( sprintf( '%04d-%02d-01 00:00:00', $parts['year'], $parts['month'] ), $tz );
+		return wp_date( _x( 'F Y', 'monthly archives date format', 'rackora' ), $date->getTimestamp(), $tz );
 	}
 	return $parts['year'] ? (string) $parts['year'] : '';
 }

@@ -67,7 +67,7 @@ function rackora_custom_logo_fallback( $html ) {
 		'<a href="%1$s" class="custom-logo-link rackora-logo-fallback" rel="home"><img class="custom-logo" src="%2$s" width="64" height="64" alt="%3$s" decoding="async" fetchpriority="high" /></a>',
 		esc_url( home_url( '/' ) ),
 		esc_url( rackora_mark_url() ),
-		esc_attr( get_bloginfo( 'name', 'display' ) )
+		esc_attr( rackora_plain_text( get_bloginfo( 'name', 'display' ) ) )
 	);
 }
 add_filter( 'get_custom_logo', 'rackora_custom_logo_fallback' );

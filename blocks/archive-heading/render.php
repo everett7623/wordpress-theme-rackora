@@ -65,7 +65,7 @@ if ( 'auto' !== $rackora_variant && is_page() ) {
 	$rackora_text = sprintf( _n( '%s public post, organized by publish date.', '%s public posts, organized by publish date.', $rackora_total, 'rackora' ), number_format_i18n( $rackora_total ) );
 } elseif ( is_search() ) {
 	/* translators: %s: search query. */
-	$rackora_title = sprintf( __( 'Search: %s', 'rackora' ), get_search_query() );
+	$rackora_title = sprintf( __( 'Search: %s', 'rackora' ), get_search_query( false ) );
 	/* translators: %s: number of search results. */
 	$rackora_text = sprintf( _n( '%s result', '%s results', $rackora_total, 'rackora' ), number_format_i18n( $rackora_total ) );
 } elseif ( is_post_type_archive() ) {

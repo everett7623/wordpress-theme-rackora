@@ -773,9 +773,9 @@ img {
 	line-height: 1.5;
 	text-decoration: none;
 	transition:
-		color 160ms ease,
-		background-color 160ms ease,
-		border-color 160ms ease;
+		color var(--rack-duration) var(--rack-ease),
+		background-color var(--rack-duration) var(--rack-ease),
+		border-color var(--rack-duration) var(--rack-ease);
 }
 
 .article-sidebar [data-toc] a[data-level="3"] {
@@ -953,11 +953,11 @@ img {
 	pointer-events: none;
 	transform: translateY(8px);
 	transition:
-		opacity 220ms ease,
-		transform 220ms ease,
-		color 160ms ease,
-		background-color 160ms ease,
-		border-color 160ms ease;
+		opacity 220ms var(--rack-ease),
+		transform 220ms var(--rack-ease),
+		color var(--rack-duration) var(--rack-ease),
+		background-color var(--rack-duration) var(--rack-ease),
+		border-color var(--rack-duration) var(--rack-ease);
 }
 
 .back-to-top.is-visible {

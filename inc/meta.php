@@ -257,7 +257,7 @@ function rackora_category_edit_fields( $term ) {
 			'<option value="%1$d" %2$s>%3$s</option>',
 			(int) $post->ID,
 			selected( $current, (int) $post->ID, false ),
-			esc_html( get_the_title( $post ) . ' · ' . get_the_date( 'Y-m-d', $post ) )
+			esc_html( rackora_plain_text( get_the_title( $post ) ) . ' · ' . get_the_date( 'Y-m-d', $post ) )
 		);
 	}
 	echo '</select>';

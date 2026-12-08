@@ -33,6 +33,53 @@ if ( ! function_exists( '__' ) ) {
 		return (string) $text;
 	}
 }
+if ( ! function_exists( '_x' ) ) {
+	function _x( $text, $context, $domain = 'default' ) {
+		return (string) $text;
+	}
+}
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( $option, $default_value = false ) {
+		return $GLOBALS['rackora_test_options'][ $option ] ?? $default_value;
+	}
+}
+if ( ! function_exists( 'get_query_var' ) ) {
+	function get_query_var( $query_var, $default_value = '' ) {
+		return $GLOBALS['rackora_test_query_vars'][ $query_var ] ?? $default_value;
+	}
+}
+if ( ! function_exists( 'wp_timezone' ) ) {
+	function wp_timezone() {
+		return new DateTimeZone( $GLOBALS['rackora_test_timezone'] ?? 'UTC' );
+	}
+}
+if ( ! function_exists( 'wp_date' ) ) {
+	function wp_date( $format, $timestamp = null, $timezone = null ) {
+		$tz   = $timezone instanceof DateTimeZone ? $timezone : wp_timezone();
+		$date = ( new DateTimeImmutable( '@' . ( null === $timestamp ? time() : (int) $timestamp ) ) )->setTimezone( $tz );
+		return $date->format( $format );
+	}
+}
+if ( ! function_exists( 'get_post' ) ) {
+	function get_post( $post = null ) {
+		return is_object( $post ) ? $post : null;
+	}
+}
+if ( ! function_exists( 'post_password_required' ) ) {
+	function post_password_required( $post = null ) {
+		return is_object( $post ) && ! empty( $post->post_password );
+	}
+}
+if ( ! function_exists( 'strip_shortcodes' ) ) {
+	function strip_shortcodes( $content ) {
+		return (string) $content;
+	}
+}
+if ( ! function_exists( 'determine_locale' ) ) {
+	function determine_locale() {
+		return 'zh_CN';
+	}
+}
 if ( ! function_exists( 'get_bloginfo' ) ) {
 	function get_bloginfo( $show = '' ) {
 		return 'charset' === $show ? 'UTF-8' : '';
@@ -213,6 +260,46 @@ assert_same( '2026-12-31', rackora_sanitize_post_meta( '2026-12-31', '_rackora_r
 assert_same( '', rackora_sanitize_post_meta( 'invalid-date', '_rackora_review_due' ), 'sanitize_post_meta clears invalid date' );
 assert_same( '42', rackora_sanitize_post_meta( '42', '_rackora_series_order' ), 'sanitize_post_meta normalizes numeric field' );
 assert_same( 'none', rackora_sanitize_post_meta( 'unknown_option', '_rackora_affiliate_relation' ), 'sanitize_post_meta falls back to select default' );
+
+// 8. rackora_word_count() & rackora_reading_minutes()
+$public_post = (object) array(
+	'ID'            => 101,
+	'post_content'  => '<p>Hello Rackora 中文测试</p>',
+	'post_password' => '',
+);
+$locked_post = (object) array(
+	'ID'            => 102,
+	'post_content'  => '<p>Secret body that must not leak word count</p>',
+	'post_password' => 'secret',
+);
+assert_same( 16, rackora_word_count( $public_post ), 'word_count counts non-whitespace multibyte characters' );
+assert_same( 1, rackora_reading_minutes( $public_post ), 'reading_minutes returns at least 1 minute for public post' );
+assert_same( 0, rackora_word_count( $locked_post ), 'word_count returns 0 for password-protected post' );
+assert_same( 0, rackora_reading_minutes( $locked_post ), 'reading_minutes returns 0 for password-protected post' );
+
+// 9. rackora_date_archive_title()
+$GLOBALS['rackora_test_timezone']   = 'Asia/Shanghai';
+$GLOBALS['rackora_test_options']    = array( 'date_format' => 'Y-m-d' );
+$GLOBALS['rackora_test_query_vars'] = array(
+	'year'     => 2026,
+	'monthnum' => 12,
+	'day'      => 8,
+);
+assert_same( '2026-12-08', rackora_date_archive_title(), 'date_archive_title formats day archive using site timezone' );
+
+$GLOBALS['rackora_test_query_vars'] = array(
+	'year'     => 2026,
+	'monthnum' => 12,
+	'day'      => 0,
+);
+assert_same( 'December 2026', rackora_date_archive_title(), 'date_archive_title formats month archive' );
+
+$GLOBALS['rackora_test_query_vars'] = array(
+	'year'     => 2026,
+	'monthnum' => 13,
+	'day'      => 40,
+);
+assert_same( '2026', rackora_date_archive_title(), 'date_archive_title falls back to year on invalid month/day' );
 
 if ( $failed > 0 ) {
 	fwrite( STDERR, sprintf( "单元测试失败：%d 通过，%d 失败。\n", $passed, $failed ) );

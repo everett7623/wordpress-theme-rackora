@@ -16,22 +16,19 @@ if ( ! $rackora_post_id || 'post' !== get_post_type( $rackora_post_id ) ) {
 	return;
 }
 
-$rackora_sidebar  = 'sidebar' === $attributes['layout'];
-$rackora_count    = max( 1, (int) $attributes['count'] );
-$rackora_category = rackora_primary_category( $rackora_post_id );
-$rackora_query    = array(
+$rackora_sidebar         = 'sidebar' === $attributes['layout'];
+$rackora_count           = max( 1, (int) $attributes['count'] );
+$rackora_include_current = ! empty( $attributes['includeCurrent'] );
+$rackora_category        = rackora_primary_category( $rackora_post_id );
+$rackora_query           = array(
 	'post_type'              => 'post',
 	'post_status'            => 'publish',
-	'posts_per_page'         => $rackora_count,
+	'posts_per_page'         => $rackora_include_current ? $rackora_count : $rackora_count + 1,
 	'ignore_sticky_posts'    => true,
 	'no_found_rows'          => true,
 	'update_post_meta_cache' => false,
 	'update_post_term_cache' => false,
 );
-
-if ( ! $attributes['includeCurrent'] ) {
-	$rackora_query['post__not_in'] = array( $rackora_post_id );
-}
 
 if ( $rackora_category ) {
 	$rackora_query['cat'] = $rackora_category->term_id;
@@ -44,6 +41,20 @@ if ( $rackora_category ) {
 }
 
 $rackora_items = get_posts( $rackora_query );
+if ( ! $rackora_include_current ) {
+	$rackora_items = array_slice(
+		array_values(
+			array_filter(
+				$rackora_items,
+				static function ( $item ) use ( $rackora_post_id ) {
+					return (int) $item->ID !== $rackora_post_id;
+				}
+			)
+		),
+		0,
+		$rackora_count
+	);
+}
 if ( ! $rackora_items ) {
 	return;
 }

@@ -35,7 +35,7 @@ $rackora_is_docs  = 'docs' === $rackora_variant;
 $rackora_minutes  = rackora_reading_minutes( $rackora_post );
 $rackora_verified = (string) get_post_meta( $rackora_post->ID, '_rackora_verified_at', true );
 /* translators: %s: estimated reading time in minutes. */
-$rackora_reading = sprintf( _n( '%s min read', '%s min read', $rackora_minutes, 'rackora' ), number_format_i18n( $rackora_minutes ) );
+$rackora_reading = $rackora_minutes > 0 ? sprintf( _n( '%s min read', '%s min read', $rackora_minutes, 'rackora' ), number_format_i18n( $rackora_minutes ) ) : '';
 ?>
 <div <?php echo get_block_wrapper_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<?php if ( '' !== $rackora_deck ) : ?>
@@ -44,7 +44,9 @@ $rackora_reading = sprintf( _n( '%s min read', '%s min read', $rackora_minutes, 
 	<div class="article-meta">
 		<?php if ( $rackora_is_docs ) : ?>
 			<time datetime="<?php echo esc_attr( get_the_date( 'c', $rackora_post ) ); ?>"><?php echo esc_html( get_the_date( 'Y-m-d', $rackora_post ) ); ?></time>
-			<span><?php echo esc_html( $rackora_reading ); ?></span>
+			<?php if ( '' !== $rackora_reading ) : ?>
+				<span><?php echo esc_html( $rackora_reading ); ?></span>
+			<?php endif; ?>
 		<?php else : ?>
 			<a class="article-author" href="<?php echo esc_url( get_author_posts_url( (int) $rackora_post->post_author ) ); ?>" rel="author"><?php echo esc_html( get_the_author_meta( 'display_name', (int) $rackora_post->post_author ) ); ?></a>
 			<time datetime="<?php echo esc_attr( get_the_date( 'c', $rackora_post ) ); ?>">
@@ -69,7 +71,9 @@ $rackora_reading = sprintf( _n( '%s min read', '%s min read', $rackora_minutes, 
 					?>
 				</span>
 			<?php endif; ?>
-			<span><?php echo esc_html( $rackora_reading ); ?></span>
+			<?php if ( '' !== $rackora_reading ) : ?>
+				<span><?php echo esc_html( $rackora_reading ); ?></span>
+			<?php endif; ?>
 			<?php if ( rackora_views_trackable( $rackora_post->ID ) ) : ?>
 				<span><?php echo esc_html( rackora_views_label( rackora_get_views( $rackora_post->ID ) ) ); ?></span>
 			<?php endif; ?>

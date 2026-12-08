@@ -2,6 +2,20 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。GitHub Release 的说明与此文件对应章节保持一致。
 
+## [0.8.3] - 2026-12-08
+
+### 修复
+
+- 修复搜索结果页标题（`blocks/archive-heading`）、默认 Logo 回退 `alt`（`inc/setup.php`）与后台分类编辑页「精选文章」下拉项（`inc/meta.php`）在包含 `&` 或引号时出现 HTML 实体二次转义的问题
+- 修复密码保护文章未解锁时，文章信息与 JSON-LD 仍统计并输出字数（`wordCount`）及估算阅读时长的问题
+- 将日期归档标题生成（`rackora_date_archive_title()`）迁移至站点时区安全的 `wp_date()` + `DateTimeImmutable`，并补充非法日期回退校验
+
+### 性能与工程
+
+- 移除相关文章区块（`rackora/related-posts`）的 SQL `post__not_in` 排除条件，改用查 `count + 1` 后在 PHP 过滤当前文章 ID
+- 统一侧栏目录链接与返回顶部按钮的 CSS 过渡至 `--rack-duration` 与 `--rack-ease` 令牌
+- 完善 `.gitignore` 与 `.gitattributes` 对本地 `reports/` 巡检报告目录的排除规则，并补齐 `tests/unit.php` 回归断言（42 项）与 `CHANGELOG.md` 版本参考链接
+
 ## [0.8.2] - 2026-12-07
 
 ### 修复
@@ -282,6 +296,19 @@
 - 首个面向 WordPress 的 Rackora 区块主题发布
 - 全站编辑模板与模式、自定义区块、浅色 / 深色配色、页面级 SEO 与可选分析脚本
 
+[0.8.3]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.3
+[0.8.2]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.2
+[0.8.1]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.1
+[0.8.0]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.0
+[0.7.0]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.7.0
+[0.6.7]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.7
+[0.6.6]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.6
+[0.6.5]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.5
+[0.6.4]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.4
+[0.6.3]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.3
+[0.6.2]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.2
+[0.6.1]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.1
+[0.6.0]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.6.0
 [0.5.1]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.5.1
 [0.5.0]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.5.0
 [0.4.1]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.4.1
