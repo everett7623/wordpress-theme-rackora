@@ -7,6 +7,7 @@
 # 发布包由 git archive 生成，以下开发文件不进入主题 ZIP
 /.github export-ignore
 /docs export-ignore
+/reports export-ignore
 /scripts export-ignore
 /tests export-ignore
 /.editorconfig export-ignore

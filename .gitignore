@@ -1,5 +1,6 @@
 node_modules/
 dist/
+reports/
 
 # 系统与编辑器
 .DS_Store
