@@ -1,6 +1,6 @@
 # Rackora 设计规范（DESIGN.md）
 
-本文档沉淀 Rackora 主题的视觉审美、排版工艺、微交互与静态图表规范，融合 Hallmark、UI/UX Pro Max、Taste Skill、Jakub's Skills 与 Diagram Design 中契合独立出版与技术写作的核心原则，作为后续迭代的统一准绳。
+本文档沉淀 Rackora 主题的视觉审美、排版工艺、微交互与静态图表规范，作为独立出版与技术写作场景下后续迭代的统一准绳。
 
 ---
 
@@ -54,16 +54,3 @@ Rackora 面向独立博客、知识库与技术写作，遵循**安静、低视�
 - 自动获得纯净 `--rack-surface` 画布、1px `--rack-line` 边框、`--rack-shadow-xs` 微阴影、舒适内边距与自适应居中；
 - 图注（`<figcaption>`）与正文图注保持一致的字号与留白节奏；
 - 打印模式下自动避免跨页断裂（`break-inside: avoid`）并转为纯白底、细灰框，保证纸面输出清晰。
-
----
-
-## 6. 外部设计技能取舍记录
-
-| 技能来源 | 适用状态 | 说明 |
-| :--- | :--- | :--- |
-| Hallmark | 已吸收 | 去 AI 味底线、真实内容优先、克制结构 |
-| UI/UX Pro Max | 已吸收 | 语义令牌、对比度与可访问性、状态反馈 |
-| Taste Skill | 已吸收 | 出版级构图密度与克制层次 |
-| Jakub's Skills | 已吸收 | `text-wrap`、`tabular-nums`、抗锯齿、微阴影与平滑缓动 |
-| Diagram Design | 已吸收 | 出版级静态 SVG/图表容器样式（`.rackora-diagram`） |
-| Scroll World / Frontend Slides / Archify / AI Website Cloner / Stitch | 不进入主题前台 | 3D 滚动运镜与外部创作工作流不符合轻量化博客主题运行时定位 |
