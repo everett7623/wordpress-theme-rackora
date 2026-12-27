@@ -115,7 +115,7 @@ function rackora_sanitize_post_meta( $value, $meta_key ) {
 		case 'select':
 			return array_key_exists( $value, $field['options'] ) ? $value : (string) ( $field['default'] ?? '' );
 		case 'date':
-			return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ? $value : '';
+			return rackora_is_valid_ymd( $value ) ? $value : '';
 		case 'number':
 			return is_numeric( $value ) ? (string) (int) $value : '';
 		default:
@@ -302,7 +302,7 @@ add_action( 'edited_category', 'rackora_save_term_meta' );
  */
 function rackora_review_due_status( $due_date, $today = '', $soon_cutoff = '' ) {
 	$due_date = trim( (string) $due_date );
-	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $due_date ) ) {
+	if ( ! rackora_is_valid_ymd( $due_date ) ) {
 		return '';
 	}
 
@@ -428,21 +428,21 @@ function rackora_admin_review_query( $query ) {
 	switch ( $filter ) {
 		case 'overdue':
 			$clauses['rackora_review_filter'] = array(
-				'relation' => 'AND',
+				'relation'               => 'AND',
+				'rackora_review_due_val' => array(
+					'key'     => '_rackora_review_due',
+					'value'   => $today,
+					'compare' => '<',
+				),
 				array(
 					'key'     => '_rackora_review_due',
 					'value'   => '',
 					'compare' => '!=',
 				),
-				array(
-					'key'     => '_rackora_review_due',
-					'value'   => $today,
-					'compare' => '<',
-				),
 			);
 			break;
 		case 'due_soon':
-			$clauses['rackora_review_filter'] = array(
+			$clauses['rackora_review_due_val'] = array(
 				'key'     => '_rackora_review_due',
 				'value'   => array( $today, $cutoff ),
 				'compare' => 'BETWEEN',
@@ -450,21 +450,21 @@ function rackora_admin_review_query( $query ) {
 			break;
 		case 'attention':
 			$clauses['rackora_review_filter'] = array(
-				'relation' => 'AND',
+				'relation'               => 'AND',
+				'rackora_review_due_val' => array(
+					'key'     => '_rackora_review_due',
+					'value'   => $cutoff,
+					'compare' => '<=',
+				),
 				array(
 					'key'     => '_rackora_review_due',
 					'value'   => '',
 					'compare' => '!=',
 				),
-				array(
-					'key'     => '_rackora_review_due',
-					'value'   => $cutoff,
-					'compare' => '<=',
-				),
 			);
 			break;
 		case 'scheduled':
-			$clauses['rackora_review_filter'] = array(
+			$clauses['rackora_review_due_val'] = array(
 				'key'     => '_rackora_review_due',
 				'value'   => '',
 				'compare' => '!=',
@@ -475,8 +475,8 @@ function rackora_admin_review_query( $query ) {
 	if ( 'rackora_review_due' === $orderby ) {
 		if ( '' === $filter ) {
 			$clauses['rackora_review_order'] = array(
-				'relation' => 'OR',
-				array(
+				'relation'               => 'OR',
+				'rackora_review_due_val' => array(
 					'key'     => '_rackora_review_due',
 					'compare' => 'EXISTS',
 				),
@@ -485,13 +485,31 @@ function rackora_admin_review_query( $query ) {
 					'compare' => 'NOT EXISTS',
 				),
 			);
-		} else {
-			$query->set( 'meta_key', '_rackora_review_due' );
+			$query->set( 'rackora_review_nulls_last', true );
 		}
-		$query->set( 'orderby', 'meta_value' );
+		$query->set( 'orderby', 'rackora_review_due_val' );
 	}
 
 	$query->set( 'meta_query', $clauses );
+}
+
+/**
+ * 按「下次复核」排序时将未设置复核日期（NULL 或空值）的文章固定置底，
+ * 避免升序排序时未设日期的文章排在已过期文章之前。
+ *
+ * @param string   $orderby SQL ORDER BY 子句。
+ * @param WP_Query $query   当前查询。
+ * @return string
+ */
+function rackora_admin_review_orderby_nulls_last( $orderby, $query ) {
+	if ( ! $query->get( 'rackora_review_nulls_last' ) ) {
+		return $orderby;
+	}
+	if ( preg_match( '/\b([a-zA-Z0-9_]+)\.meta_value\b/', $orderby, $match ) ) {
+		$col     = $match[1] . '.meta_value';
+		$orderby = "CASE WHEN {$col} IS NULL OR {$col} = '' THEN 1 ELSE 0 END ASC, " . $orderby;
+	}
+	return $orderby;
 }
 
 /**
@@ -507,6 +525,7 @@ function rackora_register_admin_review_ui() {
 	add_filter( 'manage_edit-post_sortable_columns', 'rackora_admin_review_sortable_column' );
 	add_action( 'restrict_manage_posts', 'rackora_admin_review_filter_dropdown' );
 	add_action( 'pre_get_posts', 'rackora_admin_review_query' );
+	add_filter( 'posts_orderby', 'rackora_admin_review_orderby_nulls_last', 10, 2 );
 }
 add_action( 'admin_init', 'rackora_register_admin_review_ui' );
 

@@ -78,7 +78,6 @@ function rackora_social_platforms() {
 		'youtube'   => 'YouTube',
 		'mastodon'  => 'Mastodon',
 		'linkedin'  => 'LinkedIn',
-		'email'     => __( 'Email', 'rackora' ),
 	);
 }
 
@@ -574,6 +573,20 @@ function rackora_date_archive_parts() {
 }
 
 /**
+ * 校验 YYYY-MM-DD 格式及日历日期有效性（如拦截 2026-02-31）。
+ *
+ * @param mixed $value 待校验值。
+ * @return bool
+ */
+function rackora_is_valid_ymd( $value ) {
+	$value = trim( (string) $value );
+	if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $value, $matches ) ) {
+		return false;
+	}
+	return checkdate( (int) $matches[2], (int) $matches[3], (int) $matches[1] );
+}
+
+/**
  * 当前日期归档的干净标题（不含站点名与分页后缀）。
  *
  * @return string
@@ -581,13 +594,15 @@ function rackora_date_archive_parts() {
 function rackora_date_archive_title() {
 	$parts = rackora_date_archive_parts();
 	$tz    = wp_timezone();
-	if ( $parts['day'] && checkdate( $parts['month'], $parts['day'], $parts['year'] ) ) {
-		$date = new DateTimeImmutable( sprintf( '%04d-%02d-%02d 00:00:00', $parts['year'], $parts['month'], $parts['day'] ), $tz );
-		return wp_date( (string) get_option( 'date_format' ), $date->getTimestamp(), $tz );
-	}
-	if ( $parts['month'] && checkdate( $parts['month'], 1, $parts['year'] ) ) {
-		$date = new DateTimeImmutable( sprintf( '%04d-%02d-01 00:00:00', $parts['year'], $parts['month'] ), $tz );
-		return wp_date( _x( 'F Y', 'monthly archives date format', 'rackora' ), $date->getTimestamp(), $tz );
+	if ( $parts['year'] >= 1 && $parts['year'] <= 9999 ) {
+		if ( $parts['day'] && checkdate( $parts['month'], $parts['day'], $parts['year'] ) ) {
+			$date = new DateTimeImmutable( sprintf( '%04d-%02d-%02d 00:00:00', $parts['year'], $parts['month'], $parts['day'] ), $tz );
+			return wp_date( (string) get_option( 'date_format' ), $date->getTimestamp(), $tz );
+		}
+		if ( $parts['month'] && checkdate( $parts['month'], 1, $parts['year'] ) ) {
+			$date = new DateTimeImmutable( sprintf( '%04d-%02d-01 00:00:00', $parts['year'], $parts['month'] ), $tz );
+			return wp_date( _x( 'F Y', 'monthly archives date format', 'rackora' ), $date->getTimestamp(), $tz );
+		}
 	}
 	return $parts['year'] ? (string) $parts['year'] : '';
 }

@@ -75,7 +75,7 @@ if ( is_wp_error( $rackora_terms ) || ! $rackora_terms ) {
 			<?php foreach ( $rackora_terms as $rackora_term ) : ?>
 				<li>
 					<a href="<?php echo esc_url( get_term_link( $rackora_term ) ); ?>">
-						<span><?php echo esc_html( $rackora_term->name ); ?></span>
+						<span><?php echo esc_html( rackora_plain_text( $rackora_term->name ) ); ?></span>
 						<small><?php echo esc_html( number_format_i18n( $rackora_term->count ) ); ?></small>
 					</a>
 				</li>
@@ -90,14 +90,14 @@ if ( is_wp_error( $rackora_terms ) || ! $rackora_terms ) {
 				?>
 				<li>
 					<a href="<?php echo esc_url( get_term_link( $rackora_term ) ); ?>">
-						<strong><?php echo esc_html( $rackora_term->name ); ?></strong>
+						<strong><?php echo esc_html( rackora_plain_text( $rackora_term->name ) ); ?></strong>
 						<span class="taxonomy-grid__count"><?php echo esc_html( number_format_i18n( $rackora_term->count ) ); ?></span>
 						<span><?php echo esc_html( '' !== $rackora_description ? $rackora_description : __( 'View every post in this category', 'rackora' ) ); ?></span>
 					</a>
 					<?php if ( $rackora_kids ) : ?>
 						<ul class="taxonomy-children">
 							<?php foreach ( $rackora_kids as $rackora_child ) : ?>
-								<li><a href="<?php echo esc_url( get_term_link( $rackora_child ) ); ?>"><?php echo esc_html( $rackora_child->name ); ?></a></li>
+								<li><a href="<?php echo esc_url( get_term_link( $rackora_child ) ); ?>"><?php echo esc_html( rackora_plain_text( $rackora_child->name ) ); ?></a></li>
 							<?php endforeach; ?>
 						</ul>
 					<?php endif; ?>

@@ -141,19 +141,30 @@ function rackora_flush_total_views_cache_on_transition( $new_status, $old_status
 add_action( 'transition_post_status', 'rackora_flush_total_views_cache_on_transition', 10, 2 );
 
 /**
+ * 判断 IP 是否属于内网或保留网段。
+ *
+ * @param string $ip IP 地址。
+ * @return bool
+ */
+function rackora_is_private_or_reserved_ip( $ip ) {
+	return '' !== $ip
+		&& false !== filter_var( $ip, FILTER_VALIDATE_IP )
+		&& false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+}
+
+/**
  * 识别访客客户端 IP。
  *
  * 默认优先使用 REMOTE_ADDR，防止客户端直接伪造转发头绕过限流；仅当远程地址属于内网/保留网段
  * （如反向代理或容器网关）或通过 rackora_trust_proxy_headers 显式信任时，才读取 CDN / 代理转发头。
+ * 解析 X-Forwarded-For 时从右向左跳过内网/保留网段代理跳点，避免客户端伪造最左侧首段绕过限流。
  *
  * @param WP_REST_Request $request 请求。
  * @return string
  */
 function rackora_client_ip( $request ) {
-	$remote_addr = ! empty( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-	$is_trusted_proxy = '' !== $remote_addr
-		&& false !== filter_var( $remote_addr, FILTER_VALIDATE_IP )
-		&& false === filter_var( $remote_addr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+	$remote_addr      = ! empty( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$is_trusted_proxy = rackora_is_private_or_reserved_ip( $remote_addr );
 
 	/**
 	 * 过滤是否信任 CDN / 反向代理转发的客户端 IP 请求头。
@@ -166,22 +177,46 @@ function rackora_client_ip( $request ) {
 
 	$candidates = $trust_headers
 		? array(
-			$request->get_header( 'cf_connecting_ip' ),
-			$request->get_header( 'x_real_ip' ),
-			$request->get_header( 'x_forwarded_for' ),
-			$remote_addr,
+			array( $request->get_header( 'cf_connecting_ip' ), false ),
+			array( $request->get_header( 'x_real_ip' ), false ),
+			array( $request->get_header( 'x_forwarded_for' ), true ),
+			array( $remote_addr, false ),
 		)
-		: array( $remote_addr );
+		: array( array( $remote_addr, false ) );
 
 	$ip = '';
-	foreach ( $candidates as $raw ) {
+	foreach ( $candidates as $entry ) {
+		list( $raw, $is_chain ) = $entry;
 		if ( ! is_string( $raw ) || '' === trim( $raw ) ) {
 			continue;
 		}
-		$first = trim( explode( ',', $raw )[0] );
-		if ( false !== filter_var( $first, FILTER_VALIDATE_IP ) ) {
-			$ip = $first;
-			break;
+		if ( $is_chain ) {
+			$hops     = array_reverse( array_map( 'trim', explode( ',', $raw ) ) );
+			$fallback = '';
+			foreach ( $hops as $hop ) {
+				if ( false === filter_var( $hop, FILTER_VALIDATE_IP ) ) {
+					continue;
+				}
+				if ( '' === $fallback ) {
+					$fallback = $hop;
+				}
+				if ( ! rackora_is_private_or_reserved_ip( $hop ) ) {
+					$ip = $hop;
+					break;
+				}
+			}
+			if ( '' === $ip && '' !== $fallback ) {
+				$ip = $fallback;
+			}
+			if ( '' !== $ip ) {
+				break;
+			}
+		} else {
+			$first = trim( explode( ',', $raw )[0] );
+			if ( false !== filter_var( $first, FILTER_VALIDATE_IP ) ) {
+				$ip = $first;
+				break;
+			}
 		}
 	}
 
@@ -201,19 +236,48 @@ function rackora_client_ip( $request ) {
 /**
  * 同一访客对同一篇文章的服务端限流（按 IP，一小时内只计一次）。
  *
+ * 启用持久化对象缓存时按单键 transient 存储；未启用时收敛到单个有界 transient，
+ * 避免大量过期记录长期堆积在 wp_options 表中。
+ *
  * @param int             $post_id 文章 ID。
  * @param WP_REST_Request $request 请求。
  * @return bool 为 true 表示应跳过计数。
  */
 function rackora_view_rate_limited( $post_id, $request ) {
-	$ip = rackora_client_ip( $request );
+	$ip   = rackora_client_ip( $request );
+	$hash = md5( $ip . '|' . (int) $post_id );
 
-	$key = 'rackora_vr_' . md5( $ip . '|' . (int) $post_id );
-	if ( get_transient( $key ) ) {
+	if ( function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() ) {
+		$key = 'rackora_vr_' . $hash;
+		if ( get_transient( $key ) ) {
+			return true;
+		}
+
+		set_transient( $key, 1, HOUR_IN_SECONDS );
+		return false;
+	}
+
+	$now    = time();
+	$bucket = get_transient( 'rackora_view_rl' );
+	$bucket = is_array( $bucket ) ? $bucket : array();
+
+	if ( isset( $bucket[ $hash ] ) && (int) $bucket[ $hash ] > $now ) {
 		return true;
 	}
 
-	set_transient( $key, 1, HOUR_IN_SECONDS );
+	foreach ( $bucket as $entry_hash => $expires ) {
+		if ( (int) $expires <= $now ) {
+			unset( $bucket[ $entry_hash ] );
+		}
+	}
+
+	$bucket[ $hash ] = $now + HOUR_IN_SECONDS;
+	if ( count( $bucket ) > 500 ) {
+		asort( $bucket, SORT_NUMERIC );
+		$bucket = array_slice( $bucket, -500, null, true );
+	}
+
+	set_transient( 'rackora_view_rl', $bucket, HOUR_IN_SECONDS );
 	return false;
 }
 
@@ -339,10 +403,11 @@ function rackora_admin_views_orderby( $query ) {
 	$existing = $query->get( 'meta_query' );
 	$clauses  = is_array( $existing ) ? $existing : array();
 	$clauses['rackora_views_order'] = array(
-		'relation' => 'OR',
-		array(
+		'relation'          => 'OR',
+		'rackora_views_val' => array(
 			'key'     => '_rackora_views',
 			'compare' => 'EXISTS',
+			'type'    => 'NUMERIC',
 		),
 		array(
 			'key'     => '_rackora_views',
@@ -351,7 +416,7 @@ function rackora_admin_views_orderby( $query ) {
 	);
 
 	$query->set( 'meta_query', $clauses );
-	$query->set( 'orderby', 'meta_value_num' );
+	$query->set( 'orderby', 'rackora_views_val' );
 }
 
 /**

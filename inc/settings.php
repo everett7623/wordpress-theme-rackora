@@ -313,8 +313,8 @@ function rackora_sanitize_settings( $input ) {
 					$clean[ $key ] = ! empty( $value );
 					break;
 				case 'checkboxes':
-					// share_targets：用 hidden 标记区分「未出现在表单」与「显式全不选」。
-					if ( 'share_targets' === $key && empty( $input['share_targets_submitted'] ) ) {
+					// share_targets：允许代码直接传键更新，也通过表单 hidden 标记区分「未传」与「显式全不选」。
+					if ( 'share_targets' === $key && ! array_key_exists( 'share_targets', $input ) && empty( $input['share_targets_submitted'] ) ) {
 						$previous      = rackora_option( $key );
 						$clean[ $key ] = is_array( $previous ) ? $previous : $defaults[ $key ];
 						break;
@@ -341,7 +341,7 @@ function rackora_sanitize_settings( $input ) {
 					break;
 				case 'date':
 					$value = trim( (string) $value );
-					if ( '' !== $value && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ) {
+					if ( '' !== $value && ! rackora_is_valid_ymd( $value ) ) {
 						add_settings_error( 'rackora_settings', $key, __( 'The site launch date must use YYYY-MM-DD.', 'rackora' ) );
 						$value = '';
 					}
@@ -352,7 +352,8 @@ function rackora_sanitize_settings( $input ) {
 					$clean[ $key ] = array();
 					foreach ( array_keys( rackora_social_platforms() ) as $platform ) {
 						$url = isset( $profiles[ $platform ] ) ? trim( (string) $profiles[ $platform ] ) : '';
-						$clean[ $key ][ $platform ] = '' !== $url ? esc_url_raw( $url ) : '';
+						// 先校验完整的 http(s) 协议前缀，避免 esc_url_raw 给普通文本自动补上 http://。
+						$clean[ $key ][ $platform ] = preg_match( '#^https?://[^\s/]+#i', $url ) ? esc_url_raw( $url ) : '';
 					}
 					break;
 				default:
@@ -369,19 +370,6 @@ function rackora_sanitize_settings( $input ) {
 		}
 	);
 	$clean['social_other'] = implode( "\n", array_filter( array_map( 'esc_url_raw', $other_lines ) ) );
-
-	foreach ( $clean['social_profiles'] as $platform => $url ) {
-		if ( '' === $url ) {
-			continue;
-		}
-		if ( 'email' === $platform && 0 === stripos( $url, 'mailto:' ) ) {
-			$clean['social_profiles'][ $platform ] = '';
-			continue;
-		}
-		if ( ! preg_match( '#^https?://#i', $url ) ) {
-			$clean['social_profiles'][ $platform ] = '';
-		}
-	}
 
 	$patterns = array(
 		'ga4_id'             => '/^G-[A-Z0-9]+$/',
@@ -691,6 +679,7 @@ function rackora_handle_flush_cache() {
 
 	rackora_template_page_map( true );
 	delete_transient( 'rackora_total_views' );
+	delete_transient( 'rackora_view_rl' );
 	rackora_flush_option_cache();
 
 	$redirect = add_query_arg(

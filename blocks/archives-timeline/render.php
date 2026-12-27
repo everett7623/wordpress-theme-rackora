@@ -78,7 +78,7 @@ foreach ( $rackora_posts as $rackora_item ) {
 										<time class="timeline-entry__date" datetime="<?php echo esc_attr( get_the_date( 'c', $rackora_item ) ); ?>"><?php echo esc_html( get_the_date( 'm-d', $rackora_item ) ); ?></time>
 										<a class="timeline-entry__title" href="<?php echo esc_url( get_permalink( $rackora_item ) ); ?>"><?php echo wp_kses_post( get_the_title( $rackora_item ) ); ?></a>
 										<?php if ( $rackora_category ) : ?>
-											<a class="timeline-entry__category" href="<?php echo esc_url( get_category_link( $rackora_category ) ); ?>"><?php echo esc_html( $rackora_category->name ); ?></a>
+											<a class="timeline-entry__category" href="<?php echo esc_url( get_category_link( $rackora_category ) ); ?>"><?php echo esc_html( rackora_plain_text( $rackora_category->name ) ); ?></a>
 										<?php else : ?>
 											<span class="timeline-entry__category timeline-entry__category--empty"><?php esc_html_e( 'Uncategorized', 'rackora' ); ?></span>
 										<?php endif; ?>

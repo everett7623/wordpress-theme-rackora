@@ -49,7 +49,7 @@ $rackora_classes  = 'post-entry' . ( $rackora_pinned ? ' is-pinned' : '' ) . ( $
 				<span class="status-label"><?php esc_html_e( 'Pinned', 'rackora' ); ?></span>
 			<?php endif; ?>
 			<?php if ( $rackora_category ) : ?>
-				<a class="category-link" href="<?php echo esc_url( get_category_link( $rackora_category ) ); ?>"><?php echo esc_html( $rackora_category->name ); ?></a>
+				<a class="category-link" href="<?php echo esc_url( get_category_link( $rackora_category ) ); ?>"><?php echo esc_html( rackora_plain_text( $rackora_category->name ) ); ?></a>
 			<?php endif; ?>
 			<time datetime="<?php echo esc_attr( get_the_date( 'c', $rackora_post ) ); ?>"><?php echo esc_html( get_the_date( 'Y-m-d', $rackora_post ) ); ?></time>
 		</div>

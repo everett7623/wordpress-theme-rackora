@@ -115,9 +115,96 @@ if ( ! function_exists( 'sanitize_text_field' ) ) {
 		return trim( (string) preg_replace( '/[\r\n\t ]+/', ' ', wp_strip_all_tags( (string) $str ) ) );
 	}
 }
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
+	define( 'HOUR_IN_SECONDS', 3600 );
+}
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		return $GLOBALS['rackora_test_transients'][ $transient ] ?? false;
+	}
+}
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		$GLOBALS['rackora_test_transients'][ $transient ] = $value;
+		return true;
+	}
+}
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		unset( $GLOBALS['rackora_test_transients'][ $transient ] );
+		return true;
+	}
+}
+if ( ! function_exists( 'wp_using_ext_object_cache' ) ) {
+	function wp_using_ext_object_cache() {
+		return ! empty( $GLOBALS['rackora_test_ext_cache'] );
+	}
+}
+if ( ! function_exists( 'is_plugin_active' ) ) {
+	function is_plugin_active( $plugin ) {
+		return false;
+	}
+}
+if ( ! function_exists( 'esc_url_raw' ) ) {
+	function esc_url_raw( $url ) {
+		$url = trim( (string) $url );
+		if ( '' === $url ) {
+			return '';
+		}
+		if ( ! preg_match( '#^[a-z][a-z0-9+.-]*://#i', $url ) && 0 !== stripos( $url, 'mailto:' ) ) {
+			$url = 'http://' . $url;
+		}
+		return $url;
+	}
+}
+if ( ! function_exists( 'add_settings_error' ) ) {
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) {
+		$GLOBALS['rackora_test_settings_errors'][] = array( $setting, $code, $message, $type );
+	}
+}
+if ( ! function_exists( 'rackora_share_targets' ) ) {
+	function rackora_share_targets() {
+		return array(
+			'twitter'  => 'X',
+			'facebook' => 'Facebook',
+			'linkedin' => 'LinkedIn',
+			'reddit'   => 'Reddit',
+			'telegram' => 'Telegram',
+			'whatsapp' => 'WhatsApp',
+			'weibo'    => 'Weibo',
+			'email'    => 'Email',
+		);
+	}
+}
 if ( ! function_exists( 'sanitize_textarea_field' ) ) {
 	function sanitize_textarea_field( $str ) {
 		return trim( wp_strip_all_tags( (string) $str ) );
+	}
+}
+
+/**
+ * 轻量 WP_Query 替身，用于测试后台排序钩子。
+ */
+class Rackora_Test_Query {
+	/** @var array<string, mixed> */
+	private array $vars;
+
+	/**
+	 * @param array<string, mixed> $vars 查询变量。
+	 */
+	public function __construct( array $vars = array() ) {
+		$this->vars = $vars;
+	}
+
+	/**
+	 * 读取查询变量。
+	 *
+	 * @param string $key     键名。
+	 * @param mixed  $default 默认值。
+	 * @return mixed
+	 */
+	public function get( string $key, $default = '' ) {
+		return $this->vars[ $key ] ?? $default;
 	}
 }
 
@@ -149,6 +236,8 @@ class Rackora_Test_Request {
 require_once __DIR__ . '/../inc/helpers.php';
 require_once __DIR__ . '/../inc/views.php';
 require_once __DIR__ . '/../inc/meta.php';
+require_once __DIR__ . '/../inc/settings.php';
+require_once __DIR__ . '/../inc/seo.php';
 
 $passed = 0;
 $failed = 0;
@@ -228,7 +317,11 @@ assert_same( '198.51.100.20', rackora_client_ip( $spoof_req ), 'client_ip trusts
 
 $xff_req = new Rackora_Test_Request( array( 'x_forwarded_for' => '198.51.100.44, 172.16.0.2' ) );
 $_SERVER['REMOTE_ADDR'] = '10.0.0.5';
-assert_same( '198.51.100.44', rackora_client_ip( $xff_req ), 'client_ip parses first IP from x_forwarded_for behind private proxy' );
+assert_same( '198.51.100.44', rackora_client_ip( $xff_req ), 'client_ip parses rightmost public IP from x_forwarded_for behind private proxy' );
+
+$spoofed_xff_req = new Rackora_Test_Request( array( 'x_forwarded_for' => '203.0.113.99, 198.51.100.44, 172.16.0.2' ) );
+$_SERVER['REMOTE_ADDR'] = '10.0.0.5';
+assert_same( '198.51.100.44', rackora_client_ip( $spoofed_xff_req ), 'client_ip ignores spoofed leftmost x_forwarded_for entry' );
 
 $_SERVER['REMOTE_ADDR']          = '203.0.113.10';
 $GLOBALS['rackora_test_filters'] = array(
@@ -257,7 +350,11 @@ assert_same( 'due_soon', rackora_review_due_status( '2026-12-16', '2026-12-02', 
 assert_same( 'scheduled', rackora_review_due_status( '2026-12-17', '2026-12-02', '2026-12-16' ), 'review_due_status marks later date as scheduled' );
 
 assert_same( '2026-12-31', rackora_sanitize_post_meta( '2026-12-31', '_rackora_review_due' ), 'sanitize_post_meta keeps valid date' );
+assert_same( '', rackora_sanitize_post_meta( '2026-02-31', '_rackora_review_due' ), 'sanitize_post_meta rejects impossible calendar date' );
 assert_same( '', rackora_sanitize_post_meta( 'invalid-date', '_rackora_review_due' ), 'sanitize_post_meta clears invalid date' );
+assert_same( '', rackora_review_due_status( '2026-02-31', '2026-12-02', '2026-12-16' ), 'review_due_status rejects impossible calendar date' );
+assert_same( true, rackora_is_valid_ymd( '2024-02-29' ), 'is_valid_ymd accepts leap day' );
+assert_same( false, rackora_is_valid_ymd( '2026-02-29' ), 'is_valid_ymd rejects non-leap Feb 29' );
 assert_same( '42', rackora_sanitize_post_meta( '42', '_rackora_series_order' ), 'sanitize_post_meta normalizes numeric field' );
 assert_same( 'none', rackora_sanitize_post_meta( 'unknown_option', '_rackora_affiliate_relation' ), 'sanitize_post_meta falls back to select default' );
 
@@ -300,6 +397,62 @@ $GLOBALS['rackora_test_query_vars'] = array(
 	'day'      => 40,
 );
 assert_same( '2026', rackora_date_archive_title(), 'date_archive_title falls back to year on invalid month/day' );
+
+// 10. rackora_robots_txt() RFC 9309 分组插入
+$GLOBALS['rackora_test_filters'] = array();
+$GLOBALS['rackora_test_options'] = array( 'rackora_settings' => array( 'seo_enabled' => true ) );
+rackora_flush_option_cache();
+
+$core_robots = "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\n";
+$expected_core_robots = "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\nDisallow: /?s=\nDisallow: /search/\n\n";
+assert_same( $expected_core_robots, rackora_robots_txt( $core_robots, true ), 'robots_txt inserts search disallow inside User-agent group before blank line' );
+
+$robots_with_sitemap = "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\nSitemap: https://example.com/wp-sitemap.xml\n";
+$expected_with_sitemap = "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\nDisallow: /?s=\nDisallow: /search/\n\nSitemap: https://example.com/wp-sitemap.xml\n";
+assert_same( $expected_with_sitemap, rackora_robots_txt( $robots_with_sitemap, true ), 'robots_txt keeps Sitemap separated after User-agent group' );
+assert_same( $core_robots, rackora_robots_txt( $core_robots, false ), 'robots_txt leaves private site output untouched' );
+
+// 11. rackora_view_rate_limited() 无对象缓存时有界单键存储
+$GLOBALS['rackora_test_transients'] = array();
+$GLOBALS['rackora_test_ext_cache']  = false;
+$_SERVER['REMOTE_ADDR']             = '198.51.100.55';
+$rl_req                             = new Rackora_Test_Request();
+assert_same( false, rackora_view_rate_limited( 77, $rl_req ), 'first view visit is not rate limited' );
+assert_same( true, rackora_view_rate_limited( 77, $rl_req ), 'repeat view visit within hour is rate limited' );
+assert_same( array( 'rackora_view_rl' ), array_keys( $GLOBALS['rackora_test_transients'] ), 'DB-backed rate limit uses single bounded transient key' );
+
+// 12. rackora_sanitize_settings() 社交主页、日期与 share_targets
+$GLOBALS['rackora_test_settings_errors'] = array();
+$sanitized = rackora_sanitize_settings(
+	array(
+		'launch_date'     => '2026-02-31',
+		'share_targets'   => array( 'twitter', 'invalid_target' ),
+		'social_profiles' => array(
+			'github' => 'https://github.com/everett7623',
+			'x'      => 'not-a-url',
+			'weibo'  => 'user@example.com',
+		),
+	)
+);
+assert_same( '', $sanitized['launch_date'], 'sanitize_settings rejects impossible calendar launch_date' );
+assert_same( array( 'twitter' ), $sanitized['share_targets'], 'sanitize_settings accepts programmatic share_targets without form flag' );
+assert_same( 'https://github.com/everett7623', $sanitized['social_profiles']['github'], 'sanitize_settings preserves valid https social profile' );
+assert_same( '', $sanitized['social_profiles']['x'], 'sanitize_settings rejects plain text in social_profiles' );
+assert_same( '', $sanitized['social_profiles']['weibo'], 'sanitize_settings rejects bare email in social_profiles' );
+assert_same( false, array_key_exists( 'email', rackora_social_platforms() ), 'social_platforms omits non-URL email slot for Organization sameAs' );
+
+// 13. rackora_admin_review_orderby_nulls_last()
+$nulls_query = new Rackora_Test_Query( array( 'rackora_review_nulls_last' => true ) );
+assert_same(
+	"CASE WHEN mt1.meta_value IS NULL OR mt1.meta_value = '' THEN 1 ELSE 0 END ASC, mt1.meta_value ASC",
+	rackora_admin_review_orderby_nulls_last( 'mt1.meta_value ASC', $nulls_query ),
+	'admin_review_orderby_nulls_last pushes empty review dates to the end'
+);
+assert_same(
+	'mt1.meta_value ASC',
+	rackora_admin_review_orderby_nulls_last( 'mt1.meta_value ASC', new Rackora_Test_Query() ),
+	'admin_review_orderby_nulls_last leaves unrelated queries untouched'
+);
 
 if ( $failed > 0 ) {
 	fwrite( STDERR, sprintf( "单元测试失败：%d 通过，%d 失败。\n", $passed, $failed ) );

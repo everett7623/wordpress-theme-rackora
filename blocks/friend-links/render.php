@@ -38,7 +38,7 @@ $rackora_base  = is_singular() ? (string) get_permalink() : '';
 			<a href="<?php echo esc_url( $rackora_base ); ?>"<?php echo $rackora_active ? '' : ' class="is-active" aria-current="page"'; ?>><?php esc_html_e( 'All', 'rackora' ); ?></a>
 			<?php foreach ( $rackora_groups as $rackora_group ) : ?>
 				<?php $rackora_is_active = $rackora_active && $rackora_active->term_id === $rackora_group->term_id; ?>
-				<a href="<?php echo esc_url( add_query_arg( 'group', $rackora_group->slug, $rackora_base ) ); ?>"<?php echo $rackora_is_active ? ' class="is-active" aria-current="page"' : ''; ?>><?php echo esc_html( $rackora_group->name ); ?></a>
+				<a href="<?php echo esc_url( add_query_arg( 'group', $rackora_group->slug, $rackora_base ) ); ?>"<?php echo $rackora_is_active ? ' class="is-active" aria-current="page"' : ''; ?>><?php echo esc_html( rackora_plain_text( $rackora_group->name ) ); ?></a>
 			<?php endforeach; ?>
 		</nav>
 	<?php endif; ?>
@@ -47,18 +47,20 @@ $rackora_base  = is_singular() ? (string) get_permalink() : '';
 		<ul class="friend-grid">
 			<?php foreach ( $rackora_links as $rackora_link ) : ?>
 				<?php
-				$rackora_rel = trim( 'friend noopener noreferrer ' . $rackora_link->link_rel );
-				$rackora_rel = implode( ' ', array_unique( preg_split( '/\s+/', $rackora_rel ) ) );
+				$rackora_rel       = trim( 'friend noopener noreferrer ' . $rackora_link->link_rel );
+				$rackora_rel       = implode( ' ', array_unique( preg_split( '/\s+/', $rackora_rel ) ) );
+				$rackora_link_name = rackora_plain_text( $rackora_link->link_name );
+				$rackora_link_desc = rackora_plain_text( $rackora_link->link_description );
 				?>
 				<li>
 					<a href="<?php echo esc_url( $rackora_link->link_url ); ?>" target="_blank" rel="<?php echo esc_attr( $rackora_rel ); ?>">
 						<?php if ( '' !== $rackora_link->link_image ) : ?>
-							<img src="<?php echo esc_url( $rackora_link->link_image ); ?>" alt="<?php echo esc_attr( $rackora_link->link_name ); ?>" width="44" height="44" loading="lazy" decoding="async" />
+							<img src="<?php echo esc_url( $rackora_link->link_image ); ?>" alt="<?php echo esc_attr( $rackora_link_name ); ?>" width="44" height="44" loading="lazy" decoding="async" />
 						<?php endif; ?>
 						<span>
-							<strong><?php echo esc_html( $rackora_link->link_name ); ?></strong>
-							<?php if ( '' !== $rackora_link->link_description ) : ?>
-								<small><?php echo esc_html( $rackora_link->link_description ); ?></small>
+							<strong><?php echo esc_html( $rackora_link_name ); ?></strong>
+							<?php if ( '' !== $rackora_link_desc ) : ?>
+								<small><?php echo esc_html( $rackora_link_desc ); ?></small>
 							<?php endif; ?>
 						</span>
 						<?php echo rackora_icon( 'external-link', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

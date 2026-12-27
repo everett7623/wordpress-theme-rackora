@@ -125,11 +125,16 @@ export function initTableOfContents(content) {
 	if (headings.length < 2) return;
 
 	const serverToc = Boolean(navigation && navigation.children.length);
+	const serverLinks = serverToc ? Array.from(navigation.querySelectorAll("a")) : [];
 	const usedIds = new Set();
 
-	for (const heading of headings) {
+	for (const [index, heading] of headings.entries()) {
 		const label = heading.textContent?.trim() || t("section", "Section");
 		heading.id = ensureUniqueId(heading.id || slugify(label), usedIds, heading);
+
+		if (serverLinks[index] && serverLinks[index].getAttribute("href") !== `#${heading.id}`) {
+			serverLinks[index].setAttribute("href", `#${heading.id}`);
+		}
 
 		if (!heading.querySelector(":scope > .heading-anchor")) {
 			const anchor = document.createElement("a");

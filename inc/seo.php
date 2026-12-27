@@ -314,7 +314,11 @@ function rackora_seo_context() {
 			$context['base'] = get_year_link( $date['year'] );
 		}
 	} elseif ( is_post_type_archive() ) {
-		$link            = get_post_type_archive_link( get_query_var( 'post_type' ) );
+		$post_type = get_query_var( 'post_type' );
+		if ( is_array( $post_type ) ) {
+			$post_type = reset( $post_type );
+		}
+		$link            = is_string( $post_type ) && '' !== $post_type ? get_post_type_archive_link( $post_type ) : '';
 		$context['base'] = $link ? $link : '';
 	}
 
@@ -354,7 +358,7 @@ function rackora_render_seo_head() {
 		array( 'name', 'description', $context['description'] ),
 		array( 'link', 'canonical', $context['url'] ),
 		array( 'property', 'og:type', $context['type'] ),
-		array( 'property', 'og:site_name', get_bloginfo( 'name' ) ),
+		array( 'property', 'og:site_name', rackora_plain_text( get_bloginfo( 'name', 'display' ) ) ),
 		array( 'property', 'og:locale', rackora_og_locale() ),
 		array( 'property', 'og:title', $context['title'] ),
 		array( 'property', 'og:url', $context['url'] ),
@@ -376,12 +380,12 @@ function rackora_render_seo_head() {
 		$tags[]   = array( 'property', 'article:published_time', get_post_time( 'c', true, $post ) );
 		$tags[]   = array( 'property', 'article:modified_time', rackora_is_modified( $post ) ? get_post_modified_time( 'c', true, $post ) : get_post_time( 'c', true, $post ) );
 		if ( $category ) {
-			$tags[] = array( 'property', 'article:section', $category->name );
+			$tags[] = array( 'property', 'article:section', rackora_plain_text( $category->name ) );
 		}
 		$post_tags = get_the_tags( $post->ID );
 		if ( is_array( $post_tags ) ) {
 			foreach ( $post_tags as $post_tag ) {
-				$tags[] = array( 'property', 'article:tag', $post_tag->name );
+				$tags[] = array( 'property', 'article:tag', rackora_plain_text( $post_tag->name ) );
 			}
 		}
 	}
@@ -514,7 +518,7 @@ function rackora_render_json_ld( $context = null ) {
 		$category  = rackora_primary_category( $post->ID );
 		$words     = rackora_word_count( $post );
 		$post_tags = get_the_tags( $post->ID );
-		$keywords  = is_array( $post_tags ) ? wp_list_pluck( $post_tags, 'name' ) : array();
+		$keywords  = is_array( $post_tags ) ? array_values( array_filter( array_map( 'rackora_plain_text', wp_list_pluck( $post_tags, 'name' ) ) ) ) : array();
 		if ( ! $keywords ) {
 			$primary_kw = trim( (string) get_post_meta( $post->ID, '_rackora_primary_keyword', true ) );
 			if ( '' !== $primary_kw ) {
@@ -554,7 +558,7 @@ function rackora_render_json_ld( $context = null ) {
 			$article['wordCount'] = $words;
 		}
 		if ( $category ) {
-			$article['articleSection'] = $category->name;
+			$article['articleSection'] = rackora_plain_text( $category->name );
 		}
 		if ( $keywords ) {
 			$article['keywords'] = array_values( $keywords );
@@ -565,7 +569,7 @@ function rackora_render_json_ld( $context = null ) {
 			array( $site_name, $site_url ),
 		);
 		if ( $category ) {
-			$crumbs[] = array( $category->name, get_category_link( $category ) );
+			$crumbs[] = array( rackora_plain_text( $category->name ), get_category_link( $category ) );
 		}
 		$crumbs[] = array( $headline, $url );
 
@@ -787,12 +791,20 @@ function rackora_robots_txt( $output, $public ) {
 		return $output;
 	}
 
+	$output = str_replace( array( "\r\n", "\r" ), "\n", (string) $output );
+
 	if ( false === stripos( $output, 'User-agent:' ) ) {
-		$output = "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n" . $output;
+		$output = "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\n" . ltrim( $output, "\n" );
 	}
 
 	if ( false === stripos( $output, 'Disallow: /?s=' ) ) {
-		$output .= "Disallow: /?s=\nDisallow: /search/\n";
+		$rules = "Disallow: /?s=\nDisallow: /search/";
+		if ( preg_match( '/(^|\n)(User-agent:\s*\*[^\n]*(?:\n(?!\s*(?:Sitemap|User-agent):)[^\n]+)*)/i', $output, $match, PREG_OFFSET_CAPTURE ) ) {
+			$insert_at = $match[2][1] + strlen( $match[2][0] );
+			$output    = substr( $output, 0, $insert_at ) . "\n" . $rules . substr( $output, $insert_at );
+		} else {
+			$output = rtrim( $output, "\n" ) . "\n\nUser-agent: *\n" . $rules . "\n";
+		}
 	}
 
 	return $output;

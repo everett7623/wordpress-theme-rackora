@@ -33,7 +33,7 @@ $rackora_stats[ __( 'Categories', 'rackora' ) ] = (int) wp_count_terms(
 			<dd><?php echo esc_html( number_format_i18n( $rackora_value ) ); ?></dd>
 		</div>
 	<?php endforeach; ?>
-	<?php if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $rackora_launch ) ) : ?>
+	<?php if ( rackora_is_valid_ymd( $rackora_launch ) ) : ?>
 		<div>
 			<dt><?php echo esc_html_x( 'Days', 'site stats: days since launch', 'rackora' ); ?></dt>
 			<dd data-site-launch="<?php echo esc_attr( $rackora_launch ); ?>">--</dd>

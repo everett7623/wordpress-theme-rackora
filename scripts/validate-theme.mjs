@@ -133,6 +133,30 @@ for (const [k, v] of poMap) {
   }
 }
 
+const l10nPath = path.join(root, "languages/zh_CN.l10n.php");
+if (!existsSync(l10nPath)) {
+  errors.push("缺少 languages/zh_CN.l10n.php");
+} else {
+  const l10nSrc = read("languages/zh_CN.l10n.php");
+  const unescapePhpSingle = (s) => s.replace(/\\(['\\])/g, "$1");
+  const l10nMap = new Map();
+  const msgMatch = l10nSrc.match(/'messages'\s*=>\s*array\s*\(([\s\S]*)\)\s*,?\s*\)\s*;/);
+  if (!msgMatch) {
+    errors.push("languages/zh_CN.l10n.php 缺少 messages 数组");
+  } else {
+    for (const m of msgMatch[1].matchAll(/'((?:\\.|[^'\\])*)'\s*=>\s*'((?:\\.|[^'\\])*)'/g)) {
+      l10nMap.set(unescapePhpSingle(m[1]), unescapePhpSingle(m[2]));
+    }
+    for (const [k, v] of poMap) {
+      if (k === "") continue;
+      if (l10nMap.get(k) !== v) {
+        errors.push(`zh_CN.l10n.php 与 zh_CN.po 不一致：${JSON.stringify(k)}`);
+        break;
+      }
+    }
+  }
+}
+
 for (const file of walk(".", ".php")) {
   if (file.startsWith("languages/") || file.startsWith("tests/")) continue;
   const src = read(file);
