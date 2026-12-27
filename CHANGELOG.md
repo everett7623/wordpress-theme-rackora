@@ -2,6 +2,25 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。GitHub Release 的说明与此文件对应章节保持一致。
 
+## [0.8.4] - 2026-12-27
+
+### 兼容性与修复
+
+- 将主题声明的最低 WordPress 版本对齐至 `7.0`（匹配模板所使用的核心 `core/breadcrumbs` 区块与 `block_core_breadcrumbs_items` 过滤器）
+- 修复 `robots.txt` 中站内搜索屏蔽规则落在默认空行之后导致不符合 RFC 9309 规范的问题，改为插入到 `User-agent: *` 规则组内部
+- 加固阅读计数服务端防刷：反向代理场景解析 `X-Forwarded-For` 时从右向左跳过内网跳点防止首段伪造；未启用持久化对象缓存时改为单个有界 Transient 存储，防止 `wp_options` 膨胀
+- 修复主题设置中「社交主页」先转义后校验导致非法文本被补全为假 `http://` 地址的问题，移除不适用于 `Organization.sameAs` 的邮箱槽位，并允许代码直接更新 `share_targets`
+- 统一修复分类名、标签名、友情链接与 SEO 元标签 / JSON-LD 在包含 `&` 或引号时出现的 HTML 实体二次转义问题
+- 修复正文标题 ID 与页面全局元素冲突时，前端改写标题 ID 未同步更新服务端已渲染目录链接的问题
+- 优化后台「下次复核」与「访问」列排序：使用命名 `meta_query` 子句避免与插件查询冲突，并将未设置复核日期的文章固定置底
+- 为建站日期、核验日期与复核日期补充 `checkdate()` 日历有效性校验，并修复多类型归档查询变量为数组时的边界异常
+
+### 依赖与工程
+
+- 将内建代码高亮库 `highlight.js` 升级至 `11.13.0` 并重新打包 `assets/vendor/highlight.min.js`
+- 在 `scripts/validate-theme.mjs` 中新增 `languages/zh_CN.l10n.php` 与 `zh_CN.po` 全量一致校验
+- 新增 `.github/workflows/ci.yml` 日常检查工作流，并将 `tests/unit.php` 单元测试扩充至 60 项回归断言
+
 ## [0.8.3] - 2026-12-08
 
 ### 修复
@@ -296,6 +315,7 @@
 - 首个面向 WordPress 的 Rackora 区块主题发布
 - 全站编辑模板与模式、自定义区块、浅色 / 深色配色、页面级 SEO 与可选分析脚本
 
+[0.8.4]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.4
 [0.8.3]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.3
 [0.8.2]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.2
 [0.8.1]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.1
