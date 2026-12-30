@@ -1773,3 +1773,47 @@ msgstr ""
 #: inc/assets.php:185
 msgid "View larger image"
 msgstr ""
+
+#: inc/settings.php:89
+msgid "Dark mode logo"
+msgstr ""
+
+#: inc/settings.php:90
+msgid "Optional alternate logo shown in dark mode. Leave empty to reuse the site logo."
+msgstr ""
+
+#. translators: %s: number of lines in a code block.
+#: inc/assets.php:179
+msgid "%s lines"
+msgstr ""
+
+#: inc/assets.php:180
+msgid "Expand code"
+msgstr ""
+
+#: inc/assets.php:181
+msgid "Collapse code"
+msgstr ""
+
+#: inc/assets.php:187
+msgid "View original"
+msgstr ""
+
+#: inc/assets.php:188
+msgid "Failed to load image"
+msgstr ""
+
+#: styles/warm-paper.json
+msgctxt "Style variation name"
+msgid "Warm Paper"
+msgstr ""
+
+#: styles/slate-technical.json
+msgctxt "Style variation name"
+msgid "Slate Technical"
+msgstr ""
+
+#: styles/high-contrast.json
+msgctxt "Style variation name"
+msgid "High Contrast"
+msgstr ""

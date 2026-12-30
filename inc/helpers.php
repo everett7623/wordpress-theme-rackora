@@ -28,6 +28,7 @@ function rackora_settings_defaults() {
 
 	$defaults = array(
 		'color_scheme'        => 'auto',
+		'dark_logo'           => '',
 		'views_enabled'       => true,
 		'views_posts_only'    => false,
 		'launch_date'         => '',

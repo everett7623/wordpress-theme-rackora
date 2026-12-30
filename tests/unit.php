@@ -145,6 +145,11 @@ if ( ! function_exists( 'is_plugin_active' ) ) {
 		return false;
 	}
 }
+if ( ! function_exists( 'esc_url' ) ) {
+	function esc_url( $url ) {
+		return esc_attr( esc_url_raw( $url ) );
+	}
+}
 if ( ! function_exists( 'esc_url_raw' ) ) {
 	function esc_url_raw( $url ) {
 		$url = trim( (string) $url );
@@ -234,6 +239,7 @@ class Rackora_Test_Request {
 }
 
 require_once __DIR__ . '/../inc/helpers.php';
+require_once __DIR__ . '/../inc/setup.php';
 require_once __DIR__ . '/../inc/views.php';
 require_once __DIR__ . '/../inc/meta.php';
 require_once __DIR__ . '/../inc/settings.php';
@@ -453,6 +459,14 @@ assert_same(
 	rackora_admin_review_orderby_nulls_last( 'mt1.meta_value ASC', new Rackora_Test_Query() ),
 	'admin_review_orderby_nulls_last leaves unrelated queries untouched'
 );
+
+// 14. rackora_inject_dark_logo_markup()
+$logo_html = '<a href="https://example.com/" class="custom-logo-link"><img class="custom-logo" src="https://example.com/light.svg" alt="Rackora" /></a>';
+$dual_logo = rackora_inject_dark_logo_markup( $logo_html, 'https://example.com/dark.svg', 'Rackora & Co' );
+assert_same( true, str_contains( $dual_logo, 'class="custom-logo rackora-logo-light"' ), 'inject_dark_logo_markup marks light logo image' );
+assert_same( true, str_contains( $dual_logo, '<img class="custom-logo rackora-logo-dark" src="https://example.com/dark.svg" alt="Rackora &amp; Co" decoding="async" />' ), 'inject_dark_logo_markup appends escaped dark logo image' );
+assert_same( $dual_logo, rackora_inject_dark_logo_markup( $dual_logo, 'https://example.com/dark.svg', 'Rackora & Co' ), 'inject_dark_logo_markup is idempotent' );
+assert_same( $logo_html, rackora_inject_dark_logo_markup( $logo_html, '', 'Rackora' ), 'inject_dark_logo_markup skips when dark URL is empty' );
 
 if ( $failed > 0 ) {
 	fwrite( STDERR, sprintf( "单元测试失败：%d 通过，%d 失败。\n", $passed, $failed ) );

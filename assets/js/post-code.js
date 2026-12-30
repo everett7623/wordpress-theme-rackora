@@ -47,12 +47,15 @@ function setButtonState(button, iconName, text) {
 	button.querySelector("span").textContent = text;
 }
 
-function buildToolbar(code, language) {
+function buildToolbar(code, language, lineCount) {
 	const toolbar = document.createElement("div");
 	toolbar.className = "code-toolbar";
 
 	const label = document.createElement("span");
-	label.textContent = language;
+	label.textContent =
+		lineCount > 1
+			? `${language} · ${t("linesCount", "%s lines").replace("%s", String(lineCount))}`
+			: language;
 
 	const button = document.createElement("button");
 	button.type = "button";
@@ -85,6 +88,26 @@ function buildToolbar(code, language) {
 	return toolbar;
 }
 
+const COLLAPSE_THRESHOLD = 24;
+
+function buildExpandButton(wrapper) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "code-expand";
+	const expandLabel = t("expandCode", "Expand code");
+	const collapseLabel = t("collapseCode", "Collapse code");
+	button.setAttribute("aria-expanded", "false");
+	button.textContent = expandLabel;
+
+	button.addEventListener("click", () => {
+		const collapsed = wrapper.classList.toggle("is-collapsed");
+		button.setAttribute("aria-expanded", String(!collapsed));
+		button.textContent = collapsed ? expandLabel : collapseLabel;
+	});
+
+	return button;
+}
+
 /**
  * 为正文中的代码块加上工具栏，并在存在已知语言时加载高亮库。
  *
@@ -97,10 +120,15 @@ export async function initCodeBlocks(content) {
 		if (!code || pre.parentElement?.classList.contains("code-block")) continue;
 
 		const language = languageName(code, pre);
+		const lineCount = (code.textContent || "").replace(/\r?\n$/, "").split(/\r?\n/).length;
 		const wrapper = document.createElement("div");
 		wrapper.className = "code-block";
 		pre.before(wrapper);
-		wrapper.append(buildToolbar(code, language), pre);
+		wrapper.append(buildToolbar(code, language, lineCount), pre);
+		if (lineCount > COLLAPSE_THRESHOLD) {
+			wrapper.classList.add("is-collapsed");
+			wrapper.append(buildExpandButton(wrapper));
+		}
 		blocks.push([code, language]);
 	}
 

@@ -3,7 +3,7 @@
  * 窄屏下提供底部目录抽屉。优先使用服务端已输出的目录链接。
  */
 
-import { icon, t } from "rackora/shared";
+import { copyText, icon, t } from "rackora/shared";
 
 function slugify(value) {
 	return (
@@ -127,6 +127,15 @@ export function initTableOfContents(content) {
 	const serverToc = Boolean(navigation && navigation.children.length);
 	const serverLinks = serverToc ? Array.from(navigation.querySelectorAll("a")) : [];
 	const usedIds = new Set();
+	let anchorStatus = document.querySelector("[data-anchor-status]");
+	if (!anchorStatus) {
+		anchorStatus = document.createElement("span");
+		anchorStatus.className = "screen-reader-text";
+		anchorStatus.dataset.anchorStatus = "";
+		anchorStatus.setAttribute("role", "status");
+		anchorStatus.setAttribute("aria-live", "polite");
+		document.body.append(anchorStatus);
+	}
 
 	for (const [index, heading] of headings.entries()) {
 		const label = heading.textContent?.trim() || t("section", "Section");
@@ -141,7 +150,31 @@ export function initTableOfContents(content) {
 			anchor.className = "heading-anchor";
 			anchor.href = `#${heading.id}`;
 			anchor.textContent = "#";
-			anchor.setAttribute("aria-label", t("linkTo", "Link to %s").replace("%s", label));
+			const defaultLabel = t("linkTo", "Link to %s").replace("%s", label);
+			anchor.setAttribute("aria-label", defaultLabel);
+			anchor.title = defaultLabel;
+			let copyTimer = 0;
+			anchor.addEventListener("click", async (event) => {
+				event.preventDefault();
+				const targetUrl = new URL(`#${heading.id}`, window.location.href).href;
+				window.history.replaceState(null, "", `#${heading.id}`);
+				let copied = true;
+				try {
+					await copyText(targetUrl);
+				} catch {
+					copied = false;
+				}
+				const message = copied ? t("linkCopied", "Link copied") : t("copyFailed", "Copy failed");
+				window.clearTimeout(copyTimer);
+				anchor.classList.toggle("is-copied", copied);
+				anchor.title = message;
+				anchorStatus.textContent = message;
+				copyTimer = window.setTimeout(() => {
+					anchor.classList.remove("is-copied");
+					anchor.title = defaultLabel;
+					anchorStatus.textContent = "";
+				}, 1600);
+			});
 			heading.prepend(anchor);
 		}
 

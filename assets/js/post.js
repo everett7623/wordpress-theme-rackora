@@ -57,19 +57,38 @@ function initAffiliateMarkup(content) {
 	}
 }
 
+function isSmallIcon(img) {
+	const w = img.naturalWidth || img.clientWidth || Number(img.getAttribute("width")) || 0;
+	const h = img.naturalHeight || img.clientHeight || Number(img.getAttribute("height")) || 0;
+	return w > 0 && h > 0 && w <= 48 && h <= 48;
+}
+
 // 核心图片区块自带「点击放大」，这里只处理经典内容或 HTML 中的图片。
 function initLightbox(content) {
 	const images = Array.from(content.querySelectorAll("img")).filter(
-		(img) => !img.hasAttribute("data-no-lightbox") && !img.closest("a, .wp-block-image, .wp-lightbox-container"),
+		(img) => !img.hasAttribute("data-no-lightbox") && !img.closest("a, .wp-block-image, .wp-lightbox-container") && !isSmallIcon(img),
 	);
 	if (!images.length) return;
 
 	const dialog = document.createElement("dialog");
 	dialog.className = "image-lightbox";
-	dialog.innerHTML = `<button type="button" class="image-lightbox__close">${icon("x")}</button><img alt="" />`;
+	dialog.innerHTML = `<button type="button" class="image-lightbox__close">${icon("x")}</button><img alt="" /><p class="image-lightbox__error" hidden></p><div class="image-lightbox__bar"><a class="image-lightbox__original" target="_blank" rel="noopener noreferrer"></a></div>`;
 	dialog.querySelector("button").setAttribute("aria-label", t("close", "Close"));
 	const preview = dialog.querySelector("img");
+	const errorBox = dialog.querySelector(".image-lightbox__error");
+	const originalLink = dialog.querySelector(".image-lightbox__original");
+	originalLink.textContent = t("viewOriginal", "View original");
+	errorBox.textContent = t("imageLoadFailed", "Failed to load image");
+
 	let activeTrigger = null;
+	preview.addEventListener("load", () => {
+		preview.hidden = false;
+		errorBox.hidden = true;
+	});
+	preview.addEventListener("error", () => {
+		preview.hidden = true;
+		errorBox.hidden = false;
+	});
 	dialog.querySelector("button").addEventListener("click", () => dialog.close());
 	dialog.addEventListener("click", (event) => {
 		if (event.target === dialog || event.target === preview) dialog.close();
@@ -82,10 +101,25 @@ function initLightbox(content) {
 	});
 	document.body.append(dialog);
 
+	const detach = (img) => {
+		img.classList.remove("is-zoomable");
+		img.removeAttribute("tabindex");
+		img.removeAttribute("role");
+	};
+
 	const open = (img) => {
+		if (isSmallIcon(img)) {
+			detach(img);
+			return;
+		}
 		activeTrigger = img;
-		preview.src = img.currentSrc || img.src;
+		const src = img.currentSrc || img.src;
+		preview.hidden = false;
+		errorBox.hidden = true;
+		preview.removeAttribute("src");
+		preview.src = src;
 		preview.alt = img.alt || "";
+		originalLink.href = src;
 		dialog.showModal();
 	};
 
@@ -96,6 +130,11 @@ function initLightbox(content) {
 		img.setAttribute("role", "button");
 		if (!img.getAttribute("aria-label") && !img.alt?.trim()) {
 			img.setAttribute("aria-label", fallbackLabel);
+		}
+		if (!img.complete) {
+			img.addEventListener("load", () => {
+				if (isSmallIcon(img)) detach(img);
+			}, { once: true });
 		}
 		img.addEventListener("click", () => open(img));
 		img.addEventListener("keydown", (event) => {

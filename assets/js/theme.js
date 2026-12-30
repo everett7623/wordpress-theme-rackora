@@ -31,14 +31,19 @@ function initThemeToggle() {
 
 	for (const toggle of toggles) {
 		toggle.addEventListener("click", () => {
+			const root = document.documentElement;
 			const next = currentScheme() === "dark" ? "light" : "dark";
-			document.documentElement.dataset.colorScheme = next;
+			root.classList.add("is-switching-theme");
+			root.dataset.colorScheme = next;
 			try {
 				localStorage.setItem("rackora-color-scheme", next);
 			} catch {
 				// 隐私模式下存储不可用，本页的切换依然生效。
 			}
 			update();
+			window.requestAnimationFrame(() => {
+				window.requestAnimationFrame(() => root.classList.remove("is-switching-theme"));
+			});
 		});
 	}
 

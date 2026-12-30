@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/wp/6.6/theme.json",
+	"version": 3,
+	"title": "Slate Technical",
+	"slug": "slate-technical",
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "paper", "name": "Paper", "color": "#f3f5f8" },
+				{ "slug": "surface", "name": "Surface", "color": "#ffffff" },
+				{ "slug": "ink", "name": "Ink", "color": "#141923" },
+				{ "slug": "ink-soft", "name": "Ink soft", "color": "#3b4454" },
+				{ "slug": "muted", "name": "Muted", "color": "#5e6778" },
+				{ "slug": "line", "name": "Line", "color": "#dfe4ec" },
+				{ "slug": "line-strong", "name": "Line strong", "color": "#c5cedb" },
+				{ "slug": "accent", "name": "Accent", "color": "#1d569e" },
+				{ "slug": "signal", "name": "Signal", "color": "#c2413a" },
+				{ "slug": "amber", "name": "Amber", "color": "#945910" }
+			]
+		}
+	}
+}

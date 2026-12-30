@@ -2,9 +2,9 @@
 # This file is distributed under the GNU General Public License v3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Rackora 0.4.0\n"
+"Project-Id-Version: Rackora 0.8.4\n"
 "Report-Msgid-Bugs-To: https://github.com/everett7623/wordpress-theme-rackora/issues\n"
-"PO-Revision-Date: 2026-10-15 13:10+0800\n"
+"PO-Revision-Date: 2026-12-30 23:05+0800\n"
 "Last-Translator: everettlabs\n"
 "Language-Team: Rackora\n"
 "Language: zh_CN\n"
@@ -1777,3 +1777,47 @@ msgstr "您没有权限执行此操作。"
 #: inc/assets.php:185
 msgid "View larger image"
 msgstr "查看大图"
+
+#: inc/settings.php:89
+msgid "Dark mode logo"
+msgstr "深色模式 Logo"
+
+#: inc/settings.php:90
+msgid "Optional alternate logo shown in dark mode. Leave empty to reuse the site logo."
+msgstr "深色模式下展示的可选替代 Logo，留空则沿用站点主 Logo。"
+
+#. translators: %s: number of lines in a code block.
+#: inc/assets.php:179
+msgid "%s lines"
+msgstr "%s 行"
+
+#: inc/assets.php:180
+msgid "Expand code"
+msgstr "展开代码"
+
+#: inc/assets.php:181
+msgid "Collapse code"
+msgstr "收起代码"
+
+#: inc/assets.php:187
+msgid "View original"
+msgstr "查看原图"
+
+#: inc/assets.php:188
+msgid "Failed to load image"
+msgstr "图片加载失败"
+
+#: styles/warm-paper.json
+msgctxt "Style variation name"
+msgid "Warm Paper"
+msgstr "暖纸出版"
+
+#: styles/slate-technical.json
+msgctxt "Style variation name"
+msgid "Slate Technical"
+msgstr "岩灰技术"
+
+#: styles/high-contrast.json
+msgctxt "Style variation name"
+msgid "High Contrast"
+msgstr "墨印高对比"

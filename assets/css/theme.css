@@ -51,7 +51,7 @@
 	--rack-muted: #969c98;
 	--rack-line: #2b302d;
 	--rack-line-strong: #454b47;
-	--rack-accent: color-mix(in srgb, var(--rack-accent-user) 62%, #9dffd8);
+	--rack-accent: color-mix(in srgb, var(--rack-accent-user) 60%, #fff);
 	--rack-accent-hover: color-mix(in srgb, var(--rack-accent) 72%, #fff);
 	--rack-accent-soft: color-mix(in srgb, var(--rack-accent) 22%, #111312);
 	--rack-signal: #ef7e75;
@@ -82,7 +82,7 @@
 		--rack-muted: #969c98;
 		--rack-line: #2b302d;
 		--rack-line-strong: #454b47;
-		--rack-accent: color-mix(in srgb, var(--rack-accent-user) 62%, #9dffd8);
+		--rack-accent: color-mix(in srgb, var(--rack-accent-user) 60%, #fff);
 		--rack-accent-hover: color-mix(in srgb, var(--rack-accent) 72%, #fff);
 		--rack-accent-soft: color-mix(in srgb, var(--rack-accent) 22%, #111312);
 		--rack-signal: #ef7e75;
@@ -104,6 +104,37 @@
 	}
 }
 
+/* 切换明暗配色瞬间暂停过渡，消除页头、卡片与画布变色不同步的闪烁 */
+:root.is-switching-theme,
+:root.is-switching-theme *,
+:root.is-switching-theme *::before,
+:root.is-switching-theme *::after {
+	transition: none !important;
+}
+
+/* 明暗模式双 Logo：默认显示浅色 Logo，深色模式下切换为深色 Logo */
+.rackora-logo-dark {
+	display: none;
+}
+
+:root[data-color-scheme="dark"] .rackora-logo-light {
+	display: none;
+}
+
+:root[data-color-scheme="dark"] .rackora-logo-dark {
+	display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root[data-color-scheme="auto"] .rackora-logo-light {
+		display: none;
+	}
+
+	:root[data-color-scheme="auto"] .rackora-logo-dark {
+		display: block;
+	}
+}
+
 /* ---------- 基础 ---------- */
 
 *,
@@ -113,11 +144,13 @@
 }
 
 html {
+	overflow-x: clip;
 	scroll-behavior: smooth;
 	scroll-padding-top: calc(var(--rack-header-height) + var(--rack-admin-bar) + 24px);
 }
 
 body {
+	overflow-x: clip;
 	min-height: 100vh;
 	letter-spacing: 0;
 }
@@ -1082,10 +1115,43 @@ body.toc-open {
 
 .image-lightbox img {
 	max-width: min(96vw, 1200px);
-	max-height: 88vh;
+	max-height: 82vh;
+	display: block;
 	margin: 0 auto;
 	object-fit: contain;
 	cursor: zoom-out;
+}
+
+.image-lightbox__bar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 14px;
+	margin-top: 10px;
+}
+
+.image-lightbox__original {
+	padding: 6px 12px;
+	color: #eef3f0;
+	background: rgb(0 0 0 / 52%);
+	border: 1px solid rgb(255 255 255 / 18%);
+	border-radius: 999px;
+	font-size: 0.78rem;
+	text-decoration: none;
+}
+
+.image-lightbox__original:hover {
+	color: #fff;
+	background: rgb(0 0 0 / 74%);
+}
+
+.image-lightbox__error {
+	margin: 0;
+	padding: 16px 20px;
+	color: #fff;
+	background: rgb(0 0 0 / 64%);
+	border-radius: 8px;
+	font-size: 0.88rem;
 }
 
 .image-lightbox__close {
@@ -1192,6 +1258,10 @@ body.toc-open {
 	.footer-compliance {
 		grid-column: 1;
 	}
+
+	.pagination__link {
+		min-height: 44px;
+	}
 }
 
 @media (max-width: 440px) {
@@ -1238,6 +1308,11 @@ body.toc-open {
 		--wp--preset--color--line-strong: #999;
 	}
 
+	.rackora-logo-light {
+		display: block !important;
+	}
+
+	.rackora-logo-dark,
 	body::before,
 	.site-header,
 	.site-footer,
@@ -1246,6 +1321,7 @@ body.toc-open {
 	.back-to-top,
 	.mobile-toc-toggle,
 	.code-copy,
+	.code-expand,
 	.post-navigation,
 	.share-bar,
 	.ad-slot,

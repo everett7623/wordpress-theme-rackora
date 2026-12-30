@@ -28,8 +28,18 @@ const packageVersion = JSON.parse(read("package.json")).version;
 if (!version) errors.push("style.css 缺少 Version 头信息");
 else if (version !== packageVersion) errors.push(`版本不一致：style.css ${version} / package.json ${packageVersion}`);
 
-// 2. theme.json 与 block.json 可解析，区块元数据完整
+// 2. theme.json、styles/*.json、blueprint.json 与 block.json 可解析，元数据完整
 const theme = JSON.parse(read("theme.json"));
+for (const styleFile of list("styles", ".json")) {
+  const variation = JSON.parse(read(styleFile));
+  const expectedSlug = path.basename(styleFile, ".json");
+  if (variation.version !== 3) errors.push(`${styleFile}: version 应为 3`);
+  if (!variation.title) errors.push(`${styleFile}: 缺少 title`);
+  if (variation.slug && variation.slug !== expectedSlug) errors.push(`${styleFile}: slug 应为 ${expectedSlug}`);
+}
+if (existsSync(path.join(root, "docs/blueprint.json"))) {
+  JSON.parse(read("docs/blueprint.json"));
+}
 const blockNames = new Set();
 for (const dir of readdirSync(path.join(root, "blocks"))) {
   const file = `blocks/${dir}/block.json`;

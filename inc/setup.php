@@ -73,6 +73,65 @@ function rackora_custom_logo_fallback( $html ) {
 add_filter( 'get_custom_logo', 'rackora_custom_logo_fallback' );
 
 /**
+ * 为站点 Logo 标记注入深色模式替代图片，由 CSS 根据当前配色自动切换。
+ *
+ * @param string $html          原始 Logo HTML。
+ * @param string $dark_logo_url 深色模式 Logo 地址。
+ * @param string $alt           替代文本。
+ * @return string
+ */
+function rackora_inject_dark_logo_markup( $html, $dark_logo_url, $alt = '' ) {
+	$html          = (string) $html;
+	$dark_logo_url = trim( (string) $dark_logo_url );
+	if ( '' === $html || '' === $dark_logo_url || false !== strpos( $html, 'rackora-logo-dark' ) ) {
+		return $html;
+	}
+
+	if ( ! preg_match( '/<img\b[^>]*>/i', $html, $match ) ) {
+		return $html;
+	}
+
+	$light_img = $match[0];
+	if ( preg_match( '/\bclass=(["\'])(.*?)\1/i', $light_img ) ) {
+		$marked_light = preg_replace( '/\bclass=(["\'])(.*?)\1/i', 'class=$1$2 rackora-logo-light$1', $light_img, 1 );
+	} else {
+		$marked_light = preg_replace( '/^<img\b/i', '<img class="rackora-logo-light"', $light_img, 1 );
+	}
+
+	$dark_img = sprintf(
+		'<img class="custom-logo rackora-logo-dark" src="%1$s" alt="%2$s" decoding="async" />',
+		esc_url( $dark_logo_url ),
+		esc_attr( $alt )
+	);
+
+	return str_replace( $light_img, $marked_light . $dark_img, $html );
+}
+
+/**
+ * 前台输出站点 Logo 时自动附加可选的深色模式 Logo。
+ *
+ * @param string $html 原始 Logo 标记。
+ * @return string
+ */
+function rackora_custom_logo_dark_variant( $html ) {
+	if ( '' === $html || is_admin() ) {
+		return $html;
+	}
+
+	$dark_logo = trim( (string) rackora_option( 'dark_logo' ) );
+	if ( '' === $dark_logo ) {
+		return $html;
+	}
+
+	return rackora_inject_dark_logo_markup(
+		$html,
+		$dark_logo,
+		rackora_plain_text( get_bloginfo( 'name', 'display' ) )
+	);
+}
+add_filter( 'get_custom_logo', 'rackora_custom_logo_dark_variant', 20 );
+
+/**
  * 页面变更时刷新 Rackora 页面模板的映射缓存（忽略非页面内容变更）。
  *
  * @param int          $post_id 内容 ID。

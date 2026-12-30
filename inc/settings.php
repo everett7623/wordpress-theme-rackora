@@ -85,6 +85,11 @@ function rackora_settings_fields() {
 					),
 					'description' => __( 'Visitors can still switch with the header button; their choice is remembered in the browser.', 'rackora' ),
 				),
+				'dark_logo'        => array(
+					'type'        => 'image',
+					'label'       => __( 'Dark mode logo', 'rackora' ),
+					'description' => __( 'Optional alternate logo shown in dark mode. Leave empty to reuse the site logo.', 'rackora' ),
+				),
 				'views_enabled'    => array(
 					'type'        => 'checkbox',
 					'label'       => __( 'Count post views', 'rackora' ),
