@@ -17,7 +17,9 @@ function initThemeToggle() {
 	const update = () => {
 		const isDark = currentScheme() === "dark";
 		if (themeMeta) {
-			themeMeta.setAttribute("content", isDark ? "#111312" : "#f4f6f4");
+			const paper = getComputedStyle(document.documentElement).getPropertyValue("--rack-paper").trim();
+			const color = /^(#|rgb|hsl|oklch)/i.test(paper) ? paper : isDark ? "#111312" : "#f4f6f4";
+			themeMeta.setAttribute("content", color);
 		}
 		if (!toggles.length) return;
 		const label = isDark

@@ -50,34 +50,84 @@ function rackora_get_views( $post_id ) {
 /**
  * 站点总阅读数。
  *
+ * 使用固定截止时间缓存一小时，增量更新不无限续期，保证至少每小时自校准一次。
+ *
  * @return int
  */
 function rackora_total_views() {
-	$total = get_transient( 'rackora_total_views' );
-
-	if ( false === $total ) {
-		global $wpdb;
-		if ( rackora_option( 'views_posts_only' ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 聚合查询，结果写入 transient 缓存。
-			$total = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT SUM(pm.meta_value) FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND p.post_status = 'publish' AND p.post_type = 'post'",
-					'_rackora_views'
-				)
-			);
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 聚合查询，结果写入 transient 缓存。
-			$total = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT SUM(pm.meta_value) FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND p.post_status = 'publish'",
-					'_rackora_views'
-				)
-			);
-		}
-		set_transient( 'rackora_total_views', $total, HOUR_IN_SECONDS );
+	$cached = get_transient( 'rackora_total_views' );
+	if ( is_array( $cached ) && isset( $cached['total'], $cached['expires'] ) && (int) $cached['expires'] > time() ) {
+		return max( 0, (int) $cached['total'] );
+	}
+	if ( is_numeric( $cached ) ) {
+		return max( 0, (int) $cached );
 	}
 
-	return (int) $total;
+	global $wpdb;
+	if ( rackora_option( 'views_posts_only' ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 聚合查询，结果写入 transient 缓存。
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT SUM(CAST(pm.meta_value AS UNSIGNED)) FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND p.post_status = 'publish' AND p.post_type = 'post'",
+				'_rackora_views'
+			)
+		);
+	} else {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 聚合查询，结果写入 transient 缓存。
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT SUM(CAST(pm.meta_value AS UNSIGNED)) FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND p.post_status = 'publish'",
+				'_rackora_views'
+			)
+		);
+	}
+
+	$total = max( 0, $total );
+	set_transient(
+		'rackora_total_views',
+		array(
+			'total'   => $total,
+			'expires' => time() + HOUR_IN_SECONDS,
+		),
+		HOUR_IN_SECONDS
+	);
+
+	return $total;
+}
+
+/**
+ * 递增站点总阅读数缓存，但严格保持原始过期时间不续期，防止长期运行漂移。
+ *
+ * @param int|null $now 当前时间戳（便于单元测试注入）。
+ */
+function rackora_bump_total_views_cache( $now = null ) {
+	$now    = null === $now ? time() : (int) $now;
+	$cached = get_transient( 'rackora_total_views' );
+	if ( false === $cached ) {
+		return;
+	}
+
+	if ( is_array( $cached ) && isset( $cached['total'], $cached['expires'] ) ) {
+		$remaining = (int) $cached['expires'] - $now;
+		if ( $remaining <= 0 ) {
+			delete_transient( 'rackora_total_views' );
+			return;
+		}
+		$cached['total'] = max( 0, (int) $cached['total'] ) + 1;
+		set_transient( 'rackora_total_views', $cached, $remaining );
+		return;
+	}
+
+	if ( is_numeric( $cached ) ) {
+		set_transient(
+			'rackora_total_views',
+			array(
+				'total'   => max( 0, (int) $cached ) + 1,
+				'expires' => $now + HOUR_IN_SECONDS,
+			),
+			HOUR_IN_SECONDS
+		);
+	}
 }
 
 /**
@@ -234,10 +284,31 @@ function rackora_client_ip( $request ) {
 }
 
 /**
+ * 返回无外部对象缓存时的限流分片 Transient 键名（16 分片）。
+ *
+ * @param string $hash 访客与文章的 MD5 哈希。
+ * @return string
+ */
+function rackora_view_rl_shard_key( $hash ) {
+	return 'rackora_view_rl_' . substr( (string) $hash, 0, 1 );
+}
+
+/**
+ * 清理全部阅读计数限流分片 Transient（含旧版单键）。
+ */
+function rackora_flush_view_rate_limit_cache() {
+	delete_transient( 'rackora_view_rl' );
+	foreach ( str_split( '0123456789abcdef' ) as $shard ) {
+		delete_transient( 'rackora_view_rl_' . $shard );
+	}
+}
+
+/**
  * 同一访客对同一篇文章的服务端限流（按 IP，一小时内只计一次）。
  *
- * 启用持久化对象缓存时按单键 transient 存储；未启用时收敛到单个有界 transient，
- * 避免大量过期记录长期堆积在 wp_options 表中。
+ * 启用持久化对象缓存时按单键 transient 存储；未启用时按哈希首字符收敛到 16 个有界分片
+ * transient（每片上限 64 条，全站最多 1024 条），降低 wp_options 写放大与锁竞争，
+ * 同时避免大量过期记录堆积。
  *
  * @param int             $post_id 文章 ID。
  * @param WP_REST_Request $request 请求。
@@ -257,9 +328,10 @@ function rackora_view_rate_limited( $post_id, $request ) {
 		return false;
 	}
 
-	$now    = time();
-	$bucket = get_transient( 'rackora_view_rl' );
-	$bucket = is_array( $bucket ) ? $bucket : array();
+	$now       = time();
+	$shard_key = rackora_view_rl_shard_key( $hash );
+	$bucket    = get_transient( $shard_key );
+	$bucket    = is_array( $bucket ) ? $bucket : array();
 
 	if ( isset( $bucket[ $hash ] ) && (int) $bucket[ $hash ] > $now ) {
 		return true;
@@ -272,12 +344,12 @@ function rackora_view_rate_limited( $post_id, $request ) {
 	}
 
 	$bucket[ $hash ] = $now + HOUR_IN_SECONDS;
-	if ( count( $bucket ) > 500 ) {
+	if ( count( $bucket ) > 64 ) {
 		asort( $bucket, SORT_NUMERIC );
-		$bucket = array_slice( $bucket, -500, null, true );
+		$bucket = array_slice( $bucket, -64, null, true );
 	}
 
-	set_transient( 'rackora_view_rl', $bucket, HOUR_IN_SECONDS );
+	set_transient( $shard_key, $bucket, HOUR_IN_SECONDS );
 	return false;
 }
 
@@ -335,17 +407,58 @@ function rackora_rest_count_view( $request ) {
 	}
 
 	global $wpdb;
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 原子递增计数，随后清理元数据缓存。
-	$updated = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = meta_value + 1 WHERE post_id = %d AND meta_key = %s", $post->ID, '_rackora_views' ) );
-	if ( ! $updated ) {
-		add_post_meta( $post->ID, '_rackora_views', 1, true );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 查最小 meta_id 按主键单行原子递增，兼容 MySQL 与 SQLite。
+	$meta_id = (int) $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT MIN(meta_id) FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s",
+			$post->ID,
+			'_rackora_views'
+		)
+	);
+	if ( $meta_id > 0 ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 按主键原子递增单行计数，随后清理元数据缓存。
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->postmeta} SET meta_value = CAST(meta_value AS UNSIGNED) + 1 WHERE meta_id = %d",
+				$meta_id
+			)
+		);
+	} else {
+		$added = add_post_meta( $post->ID, '_rackora_views', 1, true );
+		if ( ! $added ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$meta_id = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT MIN(meta_id) FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s",
+					$post->ID,
+					'_rackora_views'
+				)
+			);
+			if ( $meta_id > 0 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$wpdb->postmeta} SET meta_value = CAST(meta_value AS UNSIGNED) + 1 WHERE meta_id = %d",
+						$meta_id
+					)
+				);
+			}
+		} else {
+			// 并发首访窗口内若出现重复写入，立即清理 meta_id 更大的冗余行，避免后续总计双倍累计。
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s AND meta_id > %d",
+					$post->ID,
+					'_rackora_views',
+					(int) $added
+				)
+			);
+		}
 	}
 	wp_cache_delete( $post->ID, 'post_meta' );
 
-	$total = get_transient( 'rackora_total_views' );
-	if ( false !== $total ) {
-		set_transient( 'rackora_total_views', (int) $total + 1, HOUR_IN_SECONDS );
-	}
+	rackora_bump_total_views_cache();
 
 	return rest_ensure_response(
 		array(

@@ -37,8 +37,9 @@ foreach ( $rackora_entries as $rackora_entry ) {
 	if ( '' === $rackora_text ) {
 		continue;
 	}
-	$rackora_items[] = '' !== $rackora_url
-		? sprintf( '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>', esc_url( $rackora_url ), esc_html( $rackora_text ) )
+	$rackora_safe_url = esc_url( $rackora_url );
+	$rackora_items[]  = '' !== $rackora_safe_url
+		? sprintf( '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>', $rackora_safe_url, esc_html( $rackora_text ) )
 		: sprintf( '<span>%s</span>', esc_html( $rackora_text ) );
 }
 

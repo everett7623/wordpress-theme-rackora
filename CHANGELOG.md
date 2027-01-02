@@ -2,6 +2,30 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。GitHub Release 的说明与此文件对应章节保持一致。
 
+## [0.9.0] - 2027-01-02
+
+### 新功能
+
+- 新增可选「深色模式 Logo」设置（外观 → Rackora），前台自动按明暗配色与打印模式切换，并继承原图固有尺寸、`fetchpriority` 与 `alt` 语义降低 CLS
+- 代码块新增行数统计，超过 24 行自动折叠并提供带 `aria-controls` / `aria-expanded` 语义的展开/收起按钮
+- 正文章节 `#` 锚点支持一键复制完整链接并触发 `aria-live="polite"` 播报，且调整为标题末尾追加 DOM 顺序避免读屏器重复朗读标题
+- 新增 3 套经 WCAG 对比度核验的出版级全局风格变体（`Warm Paper`、`Slate Technical`、`High Contrast`），支持深色模式保色相强调色推导及动态同步移动端 `<meta name="theme-color">`
+- 新增 WordPress Playground 一键在线演示蓝图（`docs/blueprint.json`）与中英双语 README（`README.md` / `README.zh-CN.md`）
+
+### 修复与加固
+
+- 加固阅读计数与缓存一致性：按主键 `meta_id` 单行原子递增（兼容 MySQL 与 SQLite）并在并发首访窗口内自动清理冗余行；无外部对象缓存时将限流 Transient 收敛为 16 个有界分片降低 `wp_options` 写竞争；总阅读量缓存记录固定截止时间，增量更新不再无限续期
+- 统一所有 `url` / `image` 设置项（含 `dark_logo`、`organization_logo`、备案与许可链接）的 `http(s)://` 协议前置校验，并在推广卡片、备案与版权区块中先校验转义后 URL 再输出链接
+- 移除 JSON-LD `keywords` 对内部编辑字段 `_rackora_primary_keyword` 的回退输出，并在密码保护文章未解锁时隐藏商业关系披露区块
+- 为 `inc/seo.php` 与 `blocks/archive-heading` 中 `get_queried_object()` 补齐 `instanceof` 类型守卫，并为新建分类页补齐索引策略字段（对齐标签页）
+
+### 体验、无障碍与工程
+
+- 切换明暗配色瞬间暂停过渡（`.is-switching-theme`），消除页头、卡片与画布变色不同步闪烁
+- 为 `IBM Plex Sans` 补齐 Latin `unicodeRange`，移动端分享栏、图标按钮与返回顶部按钮统一提升至 `44px` 触控热区，统一分享栏过渡至 `--rack-duration` / `--rack-ease` 令牌
+- 经典内容图片灯箱过滤 `<= 48px` 小图标，并补充「查看原图」链接与加载失败提示
+- 将 `theme.json` 与 `styles/*.json` 的 `$schema` 更新至 `trunk/theme.json`，同步全部翻译文件并扩充 `tests/unit.php` 单元测试覆盖
+
 ## [0.8.4] - 2026-12-27
 
 ### 兼容性与修复
@@ -315,6 +339,7 @@
 - 首个面向 WordPress 的 Rackora 区块主题发布
 - 全站编辑模板与模式、自定义区块、浅色 / 深色配色、页面级 SEO 与可选分析脚本
 
+[0.9.0]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.9.0
 [0.8.4]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.4
 [0.8.3]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.3
 [0.8.2]: https://github.com/everett7623/wordpress-theme-rackora/releases/tag/v0.8.2

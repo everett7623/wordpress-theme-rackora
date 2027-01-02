@@ -125,13 +125,14 @@ if ( ! function_exists( 'get_transient' ) ) {
 }
 if ( ! function_exists( 'set_transient' ) ) {
 	function set_transient( $transient, $value, $expiration = 0 ) {
-		$GLOBALS['rackora_test_transients'][ $transient ] = $value;
+		$GLOBALS['rackora_test_transients'][ $transient ]     = $value;
+		$GLOBALS['rackora_test_transient_ttls'][ $transient ] = (int) $expiration;
 		return true;
 	}
 }
 if ( ! function_exists( 'delete_transient' ) ) {
 	function delete_transient( $transient ) {
-		unset( $GLOBALS['rackora_test_transients'][ $transient ] );
+		unset( $GLOBALS['rackora_test_transients'][ $transient ], $GLOBALS['rackora_test_transient_ttls'][ $transient ] );
 		return true;
 	}
 }
@@ -151,15 +152,31 @@ if ( ! function_exists( 'esc_url' ) ) {
 	}
 }
 if ( ! function_exists( 'esc_url_raw' ) ) {
-	function esc_url_raw( $url ) {
+	function esc_url_raw( $url, $protocols = null ) {
 		$url = trim( (string) $url );
 		if ( '' === $url ) {
 			return '';
+		}
+		if ( is_array( $protocols ) && preg_match( '#^([a-z][a-z0-9+.-]*):#i', $url, $m ) ) {
+			if ( ! in_array( strtolower( $m[1] ), $protocols, true ) ) {
+				return '';
+			}
 		}
 		if ( ! preg_match( '#^[a-z][a-z0-9+.-]*://#i', $url ) && 0 !== stripos( $url, 'mailto:' ) ) {
 			$url = 'http://' . $url;
 		}
 		return $url;
+	}
+}
+if ( ! function_exists( 'sanitize_hex_color' ) ) {
+	function sanitize_hex_color( $color ) {
+		$color = trim( (string) $color );
+		return preg_match( '/^#([A-Fa-f0-9]{3}){1,2}$/', $color ) ? $color : '';
+	}
+}
+if ( ! function_exists( 'wp_get_global_settings' ) ) {
+	function wp_get_global_settings( $path = array() ) {
+		return $GLOBALS['rackora_test_global_settings'] ?? array();
 	}
 }
 if ( ! function_exists( 'add_settings_error' ) ) {
@@ -240,6 +257,7 @@ class Rackora_Test_Request {
 
 require_once __DIR__ . '/../inc/helpers.php';
 require_once __DIR__ . '/../inc/setup.php';
+require_once __DIR__ . '/../inc/assets.php';
 require_once __DIR__ . '/../inc/views.php';
 require_once __DIR__ . '/../inc/meta.php';
 require_once __DIR__ . '/../inc/settings.php';
@@ -418,22 +436,44 @@ $expected_with_sitemap = "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/
 assert_same( $expected_with_sitemap, rackora_robots_txt( $robots_with_sitemap, true ), 'robots_txt keeps Sitemap separated after User-agent group' );
 assert_same( $core_robots, rackora_robots_txt( $core_robots, false ), 'robots_txt leaves private site output untouched' );
 
-// 11. rackora_view_rate_limited() 无对象缓存时有界单键存储
-$GLOBALS['rackora_test_transients'] = array();
-$GLOBALS['rackora_test_ext_cache']  = false;
-$_SERVER['REMOTE_ADDR']             = '198.51.100.55';
-$rl_req                             = new Rackora_Test_Request();
+// 11. rackora_view_rate_limited() 无对象缓存时有界分片存储 + 总计数缓存不续期
+$GLOBALS['rackora_test_transients']     = array();
+$GLOBALS['rackora_test_transient_ttls'] = array();
+$GLOBALS['rackora_test_ext_cache']      = false;
+$_SERVER['REMOTE_ADDR']                 = '198.51.100.55';
+$rl_req                                 = new Rackora_Test_Request();
+$expected_shard                         = rackora_view_rl_shard_key( md5( '198.51.100.55|77' ) );
 assert_same( false, rackora_view_rate_limited( 77, $rl_req ), 'first view visit is not rate limited' );
 assert_same( true, rackora_view_rate_limited( 77, $rl_req ), 'repeat view visit within hour is rate limited' );
-assert_same( array( 'rackora_view_rl' ), array_keys( $GLOBALS['rackora_test_transients'] ), 'DB-backed rate limit uses single bounded transient key' );
+assert_same( array( $expected_shard ), array_keys( $GLOBALS['rackora_test_transients'] ), 'DB-backed rate limit uses bounded sharded transient key' );
+rackora_flush_view_rate_limit_cache();
+assert_same( array(), $GLOBALS['rackora_test_transients'], 'flush_view_rate_limit_cache clears all shard transients' );
 
-// 12. rackora_sanitize_settings() 社交主页、日期与 share_targets
+$GLOBALS['rackora_test_transients']['rackora_total_views'] = array(
+	'total'   => 100,
+	'expires' => 2000,
+);
+rackora_bump_total_views_cache( 1700 );
+assert_same( 101, $GLOBALS['rackora_test_transients']['rackora_total_views']['total'], 'bump_total_views_cache increments cached total' );
+assert_same( 2000, $GLOBALS['rackora_test_transients']['rackora_total_views']['expires'], 'bump_total_views_cache preserves original expiration timestamp' );
+assert_same( 300, $GLOBALS['rackora_test_transient_ttls']['rackora_total_views'], 'bump_total_views_cache writes remaining TTL instead of extending' );
+rackora_bump_total_views_cache( 2001 );
+assert_same( false, isset( $GLOBALS['rackora_test_transients']['rackora_total_views'] ), 'bump_total_views_cache deletes expired total cache' );
+
+// 12. rackora_sanitize_http_url() & rackora_sanitize_settings() 社交主页、URL/图片字段、日期与 share_targets
+assert_same( 'https://example.com/logo.svg', rackora_sanitize_http_url( '  https://example.com/logo.svg  ' ), 'sanitize_http_url keeps valid https URL' );
+assert_same( '', rackora_sanitize_http_url( 'logo.png' ), 'sanitize_http_url rejects bare filename' );
+assert_same( '', rackora_sanitize_http_url( 'javascript:alert(1)' ), 'sanitize_http_url rejects non-http protocol' );
+
 $GLOBALS['rackora_test_settings_errors'] = array();
 $sanitized = rackora_sanitize_settings(
 	array(
-		'launch_date'     => '2026-02-31',
-		'share_targets'   => array( 'twitter', 'invalid_target' ),
-		'social_profiles' => array(
+		'launch_date'       => '2026-02-31',
+		'dark_logo'         => 'not-a-valid-logo',
+		'organization_logo' => 'https://example.com/org.png',
+		'icp_url'           => 'ftp://invalid.example.com',
+		'share_targets'     => array( 'twitter', 'invalid_target' ),
+		'social_profiles'   => array(
 			'github' => 'https://github.com/everett7623',
 			'x'      => 'not-a-url',
 			'weibo'  => 'user@example.com',
@@ -441,6 +481,9 @@ $sanitized = rackora_sanitize_settings(
 	)
 );
 assert_same( '', $sanitized['launch_date'], 'sanitize_settings rejects impossible calendar launch_date' );
+assert_same( '', $sanitized['dark_logo'], 'sanitize_settings rejects plain text in dark_logo' );
+assert_same( 'https://example.com/org.png', $sanitized['organization_logo'], 'sanitize_settings preserves valid organization_logo URL' );
+assert_same( '', $sanitized['icp_url'], 'sanitize_settings rejects non-http protocol in url field' );
 assert_same( array( 'twitter' ), $sanitized['share_targets'], 'sanitize_settings accepts programmatic share_targets without form flag' );
 assert_same( 'https://github.com/everett7623', $sanitized['social_profiles']['github'], 'sanitize_settings preserves valid https social profile' );
 assert_same( '', $sanitized['social_profiles']['x'], 'sanitize_settings rejects plain text in social_profiles' );
@@ -467,6 +510,24 @@ assert_same( true, str_contains( $dual_logo, 'class="custom-logo rackora-logo-li
 assert_same( true, str_contains( $dual_logo, '<img class="custom-logo rackora-logo-dark" src="https://example.com/dark.svg" alt="Rackora &amp; Co" decoding="async" />' ), 'inject_dark_logo_markup appends escaped dark logo image' );
 assert_same( $dual_logo, rackora_inject_dark_logo_markup( $dual_logo, 'https://example.com/dark.svg', 'Rackora & Co' ), 'inject_dark_logo_markup is idempotent' );
 assert_same( $logo_html, rackora_inject_dark_logo_markup( $logo_html, '', 'Rackora' ), 'inject_dark_logo_markup skips when dark URL is empty' );
+assert_same( $logo_html, rackora_inject_dark_logo_markup( $logo_html, 'javascript:alert(1)', 'Rackora' ), 'inject_dark_logo_markup rejects invalid dark URL' );
+
+$sized_logo = '<a href="https://example.com/" class="custom-logo-link"><img class="custom-logo" src="https://example.com/light.svg" width="64" height="64" alt="" fetchpriority="high" /></a>';
+$dual_sized = rackora_inject_dark_logo_markup( $sized_logo, 'https://example.com/dark.svg' );
+assert_same( true, str_contains( $dual_sized, 'width="64" height="64" fetchpriority="high" alt=""' ), 'inject_dark_logo_markup inherits dimensions, fetchpriority, and empty alt' );
+
+$custom_dim = rackora_inject_dark_logo_markup( $sized_logo, 'https://example.com/dark-wide.svg', null, 128, 32 );
+assert_same( true, str_contains( $custom_dim, 'width="128" height="32"' ), 'inject_dark_logo_markup prefers explicit dark logo dimensions' );
+
+// 15. rackora_light_paper_color()
+$GLOBALS['rackora_test_global_settings'] = array();
+assert_same( '#f4f6f4', rackora_light_paper_color(), 'light_paper_color falls back to default paper color' );
+$GLOBALS['rackora_test_global_settings'] = array(
+	'theme' => array(
+		array( 'slug' => 'paper', 'color' => '#f6f2ea' ),
+	),
+);
+assert_same( '#f6f2ea', rackora_light_paper_color(), 'light_paper_color reads active style variation paper color' );
 
 if ( $failed > 0 ) {
 	fwrite( STDERR, sprintf( "单元测试失败：%d 通过，%d 失败。\n", $passed, $failed ) );

@@ -1262,6 +1262,12 @@ body.toc-open {
 	.pagination__link {
 		min-height: 44px;
 	}
+
+	.icon-button,
+	.back-to-top {
+		width: 44px;
+		height: 44px;
+	}
 }
 
 @media (max-width: 440px) {

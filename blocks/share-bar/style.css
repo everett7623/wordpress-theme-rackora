@@ -29,10 +29,10 @@
 	text-decoration: none;
 	cursor: pointer;
 	transition:
-		color 160ms ease,
-		background-color 160ms ease,
-		border-color 160ms ease,
-		transform 160ms ease;
+		color var(--rack-duration) var(--rack-ease),
+		background-color var(--rack-duration) var(--rack-ease),
+		border-color var(--rack-duration) var(--rack-ease),
+		transform var(--rack-duration) var(--rack-ease);
 }
 
 .share-bar__button:hover,
@@ -98,5 +98,10 @@
 	.share-bar__label {
 		flex-basis: 100%;
 		margin: 0 0 2px;
+	}
+
+	.share-bar__button {
+		width: 44px;
+		height: 44px;
 	}
 }

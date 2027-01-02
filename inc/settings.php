@@ -339,7 +339,16 @@ function rackora_sanitize_settings( $input ) {
 					break;
 				case 'url':
 				case 'image':
-					$clean[ $key ] = esc_url_raw( trim( (string) $value ) );
+					$raw = trim( (string) $value );
+					if ( '' === $raw ) {
+						$clean[ $key ] = '';
+					} else {
+						$clean[ $key ] = rackora_sanitize_http_url( $raw );
+						if ( '' === $clean[ $key ] ) {
+							/* translators: %s: setting label. */
+							add_settings_error( 'rackora_settings', $key, sprintf( __( '%s has an invalid format and was not saved.', 'rackora' ), $field['label'] ) );
+						}
+					}
 					break;
 				case 'textarea':
 					$clean[ $key ] = sanitize_textarea_field( (string) $value );
@@ -356,9 +365,8 @@ function rackora_sanitize_settings( $input ) {
 					$profiles = is_array( $value ) ? $value : array();
 					$clean[ $key ] = array();
 					foreach ( array_keys( rackora_social_platforms() ) as $platform ) {
-						$url = isset( $profiles[ $platform ] ) ? trim( (string) $profiles[ $platform ] ) : '';
-						// 先校验完整的 http(s) 协议前缀，避免 esc_url_raw 给普通文本自动补上 http://。
-						$clean[ $key ][ $platform ] = preg_match( '#^https?://[^\s/]+#i', $url ) ? esc_url_raw( $url ) : '';
+						$url = isset( $profiles[ $platform ] ) ? (string) $profiles[ $platform ] : '';
+						$clean[ $key ][ $platform ] = rackora_sanitize_http_url( $url );
 					}
 					break;
 				default:
@@ -369,12 +377,9 @@ function rackora_sanitize_settings( $input ) {
 
 	// 只保留完整的 http(s) 地址；esc_url_raw 会给普通文本补上 http://，不能单独用来判断有效性。
 	$other_lines = array_filter(
-		array_map( 'trim', preg_split( '/\r\n|\r|\n/', $clean['social_other'] ) ),
-		static function ( $line ) {
-			return (bool) preg_match( '#^https?://[^\s/]+#i', $line );
-		}
+		array_map( 'rackora_sanitize_http_url', preg_split( '/\r\n|\r|\n/', $clean['social_other'] ) )
 	);
-	$clean['social_other'] = implode( "\n", array_filter( array_map( 'esc_url_raw', $other_lines ) ) );
+	$clean['social_other'] = implode( "\n", $other_lines );
 
 	$patterns = array(
 		'ga4_id'             => '/^G-[A-Z0-9]+$/',
@@ -684,7 +689,7 @@ function rackora_handle_flush_cache() {
 
 	rackora_template_page_map( true );
 	delete_transient( 'rackora_total_views' );
-	delete_transient( 'rackora_view_rl' );
+	rackora_flush_view_rate_limit_cache();
 	rackora_flush_option_cache();
 
 	$redirect = add_query_arg(

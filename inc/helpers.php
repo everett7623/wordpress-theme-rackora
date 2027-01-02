@@ -574,6 +574,23 @@ function rackora_date_archive_parts() {
 }
 
 /**
+ * 校验并清洗 http(s) 绝对地址，拒绝普通文本与非 HTTP 协议。
+ *
+ * esc_url_raw() 会给普通文本自动补全 http://，因此必须先校验完整的协议与主机前缀。
+ *
+ * @param mixed $url 原始地址。
+ * @return string 合法时返回清洗后的地址，否则返回空字符串。
+ */
+function rackora_sanitize_http_url( $url ) {
+	$url = trim( (string) $url );
+	if ( '' === $url || ! preg_match( '#^https?://[^\s/]+#i', $url ) ) {
+		return '';
+	}
+	$clean = esc_url_raw( $url, array( 'http', 'https' ) );
+	return preg_match( '#^https?://[^\s/]+#i', $clean ) ? $clean : '';
+}
+
+/**
  * 校验 YYYY-MM-DD 格式及日历日期有效性（如拦截 2026-02-31）。
  *
  * @param mixed $value 待校验值。

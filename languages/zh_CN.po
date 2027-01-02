@@ -2,9 +2,9 @@
 # This file is distributed under the GNU General Public License v3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Rackora 0.8.4\n"
+"Project-Id-Version: Rackora 0.9.0\n"
 "Report-Msgid-Bugs-To: https://github.com/everett7623/wordpress-theme-rackora/issues\n"
-"PO-Revision-Date: 2026-12-30 23:05+0800\n"
+"PO-Revision-Date: 2027-01-02 22:20+0800\n"
 "Last-Translator: everettlabs\n"
 "Language-Team: Rackora\n"
 "Language: zh_CN\n"
@@ -359,8 +359,8 @@ msgstr "章节"
 #. translators: %s: heading text.
 #: inc/assets.php:141
 #, php-format
-msgid "Link to %s"
-msgstr "链接到 %s"
+msgid "Copy link to %s"
+msgstr "复制 %s 的链接"
 
 #: inc/assets.php:142
 msgid "Contents"

@@ -3,9 +3,9 @@ return array(
   'domain' => 'rackora',
   'plural-forms' => 'nplurals=1; plural=0;',
   'language' => 'zh_CN',
-  'project-id-version' => 'Rackora 0.8.4',
+  'project-id-version' => 'Rackora 0.9.0',
   'pot-creation-date' => '',
-  'po-revision-date' => '2026-12-30 23:05+0800',
+  'po-revision-date' => '2027-01-02 22:20+0800',
   'messages' => 
   array(
     '"Follow theme setting" uses the global tag policy under Appearance → Rackora; keep selected tags indexable here.' => '“跟随主题”使用「外观 → Rackora」中的全局策略；保留的标签可在这里单独允许索引。',
@@ -82,6 +82,7 @@ return array(
     'Copy' => '复制',
     'Copy code' => '复制代码',
     'Copy failed' => '复制失败',
+    'Copy link to %s' => '复制 %s 的链接',
     'Copy post link' => '复制文章链接',
     'Count post views' => '统计阅读数',
     'Count views on posts only' => '仅统计文章阅读数',
@@ -165,7 +166,6 @@ return array(
     'Link copied' => '链接已复制',
     'Link groups' => '友链分组',
     'Link target for the public security filing number.' => '公网安备号的跳转地址。',
-    'Link to %s' => '链接到 %s',
     'LinkedIn' => 'LinkedIn',
     'Links' => '友情链接',
     'Microsoft Clarity project ID' => 'Microsoft Clarity 项目 ID',

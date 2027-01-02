@@ -60,6 +60,7 @@
 
 .heading-anchor {
 	position: absolute;
+	top: 0;
 	left: -1.1em;
 	color: var(--rack-muted);
 	opacity: 0;
@@ -70,6 +71,7 @@
 }
 
 .article-content h2 .heading-anchor {
+	top: 0.2em;
 	left: -0.6em;
 }
 

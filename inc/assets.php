@@ -115,13 +115,44 @@ function rackora_enqueue_core_block_styles() {
 add_action( 'init', 'rackora_enqueue_core_block_styles' );
 
 /**
+ * 读取当前生效风格变体（或全局样式自定义）的浅色纸面色，供 theme-color 使用。
+ *
+ * @return string 十六进制颜色值。
+ */
+function rackora_light_paper_color() {
+	if ( function_exists( 'wp_get_global_settings' ) ) {
+		$palettes = wp_get_global_settings( array( 'color', 'palette' ) );
+		if ( is_array( $palettes ) ) {
+			foreach ( array( 'custom', 'theme' ) as $origin ) {
+				if ( empty( $palettes[ $origin ] ) || ! is_array( $palettes[ $origin ] ) ) {
+					continue;
+				}
+				foreach ( $palettes[ $origin ] as $item ) {
+					if ( is_array( $item ) && isset( $item['slug'], $item['color'] ) && 'paper' === $item['slug'] ) {
+						$hex = sanitize_hex_color( (string) $item['color'] );
+						if ( $hex ) {
+							return $hex;
+						}
+					}
+				}
+			}
+		}
+	}
+	return '#f4f6f4';
+}
+
+/**
  * 在样式之前恢复访客上次选择的配色并同步浏览器状态栏颜色，避免首屏闪烁。
  */
 function rackora_print_color_scheme_script() {
-	$default_color = 'dark' === rackora_color_scheme() ? '#111312' : '#f4f6f4';
+	$light_color   = rackora_light_paper_color();
+	$default_color = 'dark' === rackora_color_scheme() ? '#111312' : $light_color;
 	printf( '<meta name="theme-color" content="%s" />' . "\n", esc_attr( $default_color ) );
 
-	$script = '(function(){try{var d=document.documentElement,s=localStorage.getItem("rackora-color-scheme");if(s==="light"||s==="dark"){d.setAttribute("data-color-scheme",s);}var m=document.querySelector(\'meta[name="theme-color"]\');if(m){var c=d.getAttribute("data-color-scheme"),k=c==="dark"||(c!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);m.setAttribute("content",k?"#111312":"#f4f6f4");}}catch(e){}})();';
+	$script = sprintf(
+		'(function(){try{var d=document.documentElement,s=localStorage.getItem("rackora-color-scheme");if(s==="light"||s==="dark"){d.setAttribute("data-color-scheme",s);}var m=document.querySelector(\'meta[name="theme-color"]\');if(m){var c=d.getAttribute("data-color-scheme"),k=c==="dark"||(c!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);m.setAttribute("content",k?"#111312":%s);}}catch(e){}})();',
+		wp_json_encode( $light_color )
+	);
 	wp_print_inline_script_tag( $script, array( 'id' => 'rackora-color-scheme' ) );
 }
 add_action( 'wp_head', 'rackora_print_color_scheme_script', 2 );
@@ -168,7 +199,7 @@ function rackora_print_script_config() {
 			array(
 				'section'      => __( 'Section', 'rackora' ),
 				/* translators: %s: heading text. */
-				'linkTo'       => __( 'Link to %s', 'rackora' ),
+				'linkTo'       => __( 'Copy link to %s', 'rackora' ),
 				'contents'     => __( 'Contents', 'rackora' ),
 				'onThisPage'   => __( 'On this page', 'rackora' ),
 				'close'        => __( 'Close', 'rackora' ),

@@ -150,7 +150,7 @@ export function initTableOfContents(content) {
 			anchor.className = "heading-anchor";
 			anchor.href = `#${heading.id}`;
 			anchor.textContent = "#";
-			const defaultLabel = t("linkTo", "Link to %s").replace("%s", label);
+			const defaultLabel = t("linkTo", "Copy link to %s").replace("%s", label);
 			anchor.setAttribute("aria-label", defaultLabel);
 			anchor.title = defaultLabel;
 			let copyTimer = 0;
@@ -175,7 +175,7 @@ export function initTableOfContents(content) {
 					anchorStatus.textContent = "";
 				}, 1600);
 			});
-			heading.prepend(anchor);
+			heading.append(anchor);
 		}
 
 		if (navigation && !serverToc) {

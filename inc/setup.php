@@ -75,14 +75,19 @@ add_filter( 'get_custom_logo', 'rackora_custom_logo_fallback' );
 /**
  * 为站点 Logo 标记注入深色模式替代图片，由 CSS 根据当前配色自动切换。
  *
- * @param string $html          原始 Logo HTML。
- * @param string $dark_logo_url 深色模式 Logo 地址。
- * @param string $alt           替代文本。
+ * 继承浅色图片的 alt（避免首页空 alt 被覆盖成重复站点名）、fetchpriority 与缺失时的固有尺寸，
+ * 降低深色模式下的水平布局偏移（CLS）。
+ *
+ * @param string      $html          原始 Logo HTML。
+ * @param string      $dark_logo_url 深色模式 Logo 地址。
+ * @param string|null $alt           替代文本，为 null 时继承浅色图片 alt。
+ * @param int         $width         深色 Logo 固有宽度（像素），为 0 时回退继承浅色图片。
+ * @param int         $height        深色 Logo 固有高度（像素），为 0 时回退继承浅色图片。
  * @return string
  */
-function rackora_inject_dark_logo_markup( $html, $dark_logo_url, $alt = '' ) {
+function rackora_inject_dark_logo_markup( $html, $dark_logo_url, $alt = null, $width = 0, $height = 0 ) {
 	$html          = (string) $html;
-	$dark_logo_url = trim( (string) $dark_logo_url );
+	$dark_logo_url = rackora_sanitize_http_url( $dark_logo_url );
 	if ( '' === $html || '' === $dark_logo_url || false !== strpos( $html, 'rackora-logo-dark' ) ) {
 		return $html;
 	}
@@ -98,10 +103,37 @@ function rackora_inject_dark_logo_markup( $html, $dark_logo_url, $alt = '' ) {
 		$marked_light = preg_replace( '/^<img\b/i', '<img class="rackora-logo-light"', $light_img, 1 );
 	}
 
+	if ( null === $alt ) {
+		$alt = preg_match( '/\balt=(["\'])(.*?)\1/i', $light_img, $alt_match )
+			? html_entity_decode( $alt_match[2], ENT_QUOTES | ENT_HTML5, 'UTF-8' )
+			: '';
+	}
+
+	$width  = (int) $width;
+	$height = (int) $height;
+	if ( $width <= 0 && preg_match( '/\bwidth=(["\'])(\d+)\1/i', $light_img, $w_match ) ) {
+		$width = (int) $w_match[2];
+	}
+	if ( $height <= 0 && preg_match( '/\bheight=(["\'])(\d+)\1/i', $light_img, $h_match ) ) {
+		$height = (int) $h_match[2];
+	}
+
+	$extra = '';
+	if ( $width > 0 ) {
+		$extra .= sprintf( ' width="%d"', $width );
+	}
+	if ( $height > 0 ) {
+		$extra .= sprintf( ' height="%d"', $height );
+	}
+	if ( preg_match( '/\bfetchpriority=(["\'])(high|low|auto)\1/i', $light_img, $fp_match ) ) {
+		$extra .= sprintf( ' fetchpriority="%s"', esc_attr( strtolower( $fp_match[2] ) ) );
+	}
+
 	$dark_img = sprintf(
-		'<img class="custom-logo rackora-logo-dark" src="%1$s" alt="%2$s" decoding="async" />',
+		'<img class="custom-logo rackora-logo-dark" src="%1$s"%2$s alt="%3$s" decoding="async" />',
 		esc_url( $dark_logo_url ),
-		esc_attr( $alt )
+		$extra,
+		esc_attr( (string) $alt )
 	);
 
 	return str_replace( $light_img, $marked_light . $dark_img, $html );
@@ -118,16 +150,23 @@ function rackora_custom_logo_dark_variant( $html ) {
 		return $html;
 	}
 
-	$dark_logo = trim( (string) rackora_option( 'dark_logo' ) );
+	$dark_logo = rackora_sanitize_http_url( rackora_option( 'dark_logo' ) );
 	if ( '' === $dark_logo ) {
 		return $html;
 	}
 
-	return rackora_inject_dark_logo_markup(
-		$html,
-		$dark_logo,
-		rackora_plain_text( get_bloginfo( 'name', 'display' ) )
-	);
+	$width  = 0;
+	$height = 0;
+	if ( function_exists( 'attachment_url_to_postid' ) && function_exists( 'rackora_attachment_image_meta' ) ) {
+		$dark_id = (int) attachment_url_to_postid( $dark_logo );
+		if ( $dark_id > 0 ) {
+			$meta   = rackora_attachment_image_meta( $dark_id );
+			$width  = $meta['width'];
+			$height = $meta['height'];
+		}
+	}
+
+	return rackora_inject_dark_logo_markup( $html, $dark_logo, null, $width, $height );
 }
 add_filter( 'get_custom_logo', 'rackora_custom_logo_dark_variant', 20 );
 

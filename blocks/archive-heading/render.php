@@ -19,9 +19,11 @@ $rackora_class   = 'archive-heading';
 $rackora_avatar  = '';
 
 if ( 'auto' !== $rackora_variant && is_page() ) {
-	$rackora_page  = get_queried_object();
-	$rackora_title = rackora_plain_text( get_the_title( $rackora_page ) );
-	$rackora_text  = ! post_password_required( $rackora_page ) && has_excerpt( $rackora_page ) ? rackora_plain_text( $rackora_page->post_excerpt ) : '';
+	$rackora_page = get_queried_object();
+	if ( $rackora_page instanceof WP_Post ) {
+		$rackora_title = rackora_plain_text( get_the_title( $rackora_page ) );
+		$rackora_text  = ! post_password_required( $rackora_page ) && has_excerpt( $rackora_page ) ? rackora_plain_text( $rackora_page->post_excerpt ) : '';
+	}
 
 	if ( '' === $rackora_text ) {
 		switch ( $rackora_variant ) {
@@ -49,16 +51,18 @@ if ( 'auto' !== $rackora_variant && is_page() ) {
 } elseif ( is_category() || is_tag() || is_tax() ) {
 	$rackora_term  = get_queried_object();
 	$rackora_title = rackora_plain_text( single_term_title( '', false ) );
-	$rackora_text  = rackora_plain_text( term_description( $rackora_term ) );
+	$rackora_text  = $rackora_term instanceof WP_Term ? rackora_plain_text( term_description( $rackora_term ) ) : '';
 	if ( '' === $rackora_text ) {
 		$rackora_text = rackora_related_count_label( $rackora_total );
 	}
 } elseif ( is_author() ) {
 	$rackora_author = get_queried_object();
-	$rackora_class  = 'author-heading';
-	$rackora_title  = $rackora_author->display_name;
-	$rackora_avatar = get_avatar( $rackora_author->ID, 80, '', $rackora_author->display_name );
-	$rackora_text   = rackora_plain_text( get_the_author_meta( 'description', $rackora_author->ID ) );
+	if ( $rackora_author instanceof WP_User ) {
+		$rackora_class  = 'author-heading';
+		$rackora_title  = $rackora_author->display_name;
+		$rackora_avatar = get_avatar( $rackora_author->ID, 80, '', $rackora_author->display_name );
+		$rackora_text   = rackora_plain_text( get_the_author_meta( 'description', $rackora_author->ID ) );
+	}
 } elseif ( is_date() ) {
 	$rackora_title = rackora_date_archive_title();
 	/* translators: %s: number of public posts. */

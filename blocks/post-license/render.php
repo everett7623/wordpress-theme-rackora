@@ -25,7 +25,8 @@ if ( '' === $rackora_license ) {
 if ( '' === $rackora_license_url ) {
 	$rackora_license_url = trim( (string) rackora_option( 'license_url' ) );
 }
-$rackora_license_text = '' !== $rackora_license ? $rackora_license : __( 'All rights reserved', 'rackora' );
+$rackora_safe_license_url = esc_url( $rackora_license_url );
+$rackora_license_text     = '' !== $rackora_license ? $rackora_license : __( 'All rights reserved', 'rackora' );
 ?>
 <aside <?php echo get_block_wrapper_attributes( array( 'class' => 'article-license', 'aria-label' => __( 'Author and copyright notice', 'rackora' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<div class="article-license__lead">
@@ -44,8 +45,8 @@ $rackora_license_text = '' !== $rackora_license ? $rackora_license : __( 'All ri
 		<div>
 			<dt><?php esc_html_e( 'License', 'rackora' ); ?></dt>
 			<dd>
-				<?php if ( '' !== $rackora_license_url ) : ?>
-					<a href="<?php echo esc_url( $rackora_license_url ); ?>" target="_blank" rel="license noopener noreferrer"><?php echo esc_html( $rackora_license_text ); ?></a>
+				<?php if ( '' !== $rackora_safe_license_url ) : ?>
+					<a href="<?php echo $rackora_safe_license_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 已由 esc_url() 转义。 ?>" target="_blank" rel="license noopener noreferrer"><?php echo esc_html( $rackora_license_text ); ?></a>
 				<?php else : ?>
 					<?php echo esc_html( $rackora_license_text ); ?>
 				<?php endif; ?>

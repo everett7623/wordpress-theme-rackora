@@ -90,12 +90,14 @@ function buildToolbar(code, language, lineCount) {
 
 const COLLAPSE_THRESHOLD = 24;
 
-function buildExpandButton(wrapper) {
+function buildExpandButton(wrapper, pre, index) {
+	if (!pre.id) pre.id = `rackora-code-${index}`;
 	const button = document.createElement("button");
 	button.type = "button";
 	button.className = "code-expand";
 	const expandLabel = t("expandCode", "Expand code");
 	const collapseLabel = t("collapseCode", "Collapse code");
+	button.setAttribute("aria-controls", pre.id);
 	button.setAttribute("aria-expanded", "false");
 	button.textContent = expandLabel;
 
@@ -115,10 +117,12 @@ function buildExpandButton(wrapper) {
  */
 export async function initCodeBlocks(content) {
 	const blocks = [];
+	let codeIndex = 0;
 	for (const pre of content.querySelectorAll("pre")) {
 		const code = pre.querySelector("code");
 		if (!code || pre.parentElement?.classList.contains("code-block")) continue;
 
+		codeIndex += 1;
 		const language = languageName(code, pre);
 		const lineCount = (code.textContent || "").replace(/\r?\n$/, "").split(/\r?\n/).length;
 		const wrapper = document.createElement("div");
@@ -127,7 +131,7 @@ export async function initCodeBlocks(content) {
 		wrapper.append(buildToolbar(code, language, lineCount), pre);
 		if (lineCount > COLLAPSE_THRESHOLD) {
 			wrapper.classList.add("is-collapsed");
-			wrapper.append(buildExpandButton(wrapper));
+			wrapper.append(buildExpandButton(wrapper, pre, codeIndex));
 		}
 		blocks.push([code, language]);
 	}

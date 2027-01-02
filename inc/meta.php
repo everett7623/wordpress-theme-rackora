@@ -204,7 +204,7 @@ function rackora_render_index_policy_select( $current ) {
 }
 
 /**
- * 新建标签表单中的索引策略字段。
+ * 新建标签与分类表单中的索引策略字段。
  */
 function rackora_tag_add_fields() {
 	echo '<div class="form-field"><label for="rackora-index-policy">' . esc_html__( 'Index policy', 'rackora' ) . '</label>';
@@ -212,6 +212,7 @@ function rackora_tag_add_fields() {
 	echo '</div>';
 }
 add_action( 'post_tag_add_form_fields', 'rackora_tag_add_fields' );
+add_action( 'category_add_form_fields', 'rackora_tag_add_fields' );
 
 /**
  * 编辑标签表单中的索引策略字段。
@@ -288,6 +289,7 @@ function rackora_save_term_meta( $term_id ) {
 }
 add_action( 'created_post_tag', 'rackora_save_term_meta' );
 add_action( 'edited_post_tag', 'rackora_save_term_meta' );
+add_action( 'created_category', 'rackora_save_term_meta' );
 add_action( 'edited_category', 'rackora_save_term_meta' );
 
 /**

@@ -8,7 +8,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$rackora_post_id  = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : get_the_ID();
+$rackora_post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : get_the_ID();
+if ( ! $rackora_post_id || post_password_required( $rackora_post_id ) ) {
+	return;
+}
 $rackora_relation = (string) get_post_meta( $rackora_post_id, '_rackora_affiliate_relation', true );
 $rackora_messages = array(
 	'affiliate'        => __( 'This post contains affiliate or referral links. The site may earn a commission without affecting your price or our editorial judgment.', 'rackora' ),

@@ -12,7 +12,7 @@ A minimal, content-first WordPress block theme for independent publishing, knowl
 
 Rackora brings the quiet, low-image editorial layout of [Rackora for Halo](https://github.com/everett7623/halo-theme-rackora) to native WordPress Full Site Editing (FSE). Built on `theme.json` v3 tokens, curated style variations, translatable PHP block patterns, core blocks first, and 21 lightweight server-rendered blocks — with zero build step required at runtime.
 
-- Current version: `v0.8.4`
+- Current version: `v0.9.0`
 - Requirements: WordPress `>= 7.0` (tested up to `7.1`), PHP `>= 7.4`
 - Live demo: [Try in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/everett7623/wordpress-theme-rackora/main/docs/blueprint.json) (runs entirely in your browser)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
